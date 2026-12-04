@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Royalé Touché · Contractor Scheme Dashboard</title>
+<link rel="icon" href="logo.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="config.js"></script>
 <style>
@@ -68,10 +69,40 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:13px
 .uform .btns{display:flex;gap:8px;margin-top:12px}.uform .btns .btn{width:auto;margin:0}
 .ua{display:flex;gap:6px;flex-wrap:wrap}.ua .btn{padding:4px 9px;font-size:12px}.ua .btn.del{color:var(--bad);border-color:var(--bad)}
 .note ul{margin:6px 0 0;padding-left:18px}
-</style></head>
+
+/* ---- round 2: header, filters, theme, motion ---- */
+[hidden]{display:none!important}
+.brand{display:flex;align-items:center;gap:14px}.brand h1{margin:0}
+.logo{height:56px;width:auto;display:block}
+.fr{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.fr+.fr{margin-top:8px;padding-top:8px;border-top:1px solid var(--bd)}
+.filters{display:block}
+.dd{position:relative}
+.dd-pop{position:absolute;right:0;top:100%;margin-top:6px;z-index:12;display:none;min-width:210px;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px #0003;padding:6px}
+.dd.open .dd-pop{display:block}
+.dd-pop button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:8px 10px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap}
+.dd-pop button:hover{background:var(--bg)}
+.tabs{gap:2px;border-bottom:1px solid var(--bd);margin-bottom:14px}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mu);padding:9px 12px;transition:color .15s,border-color .15s,transform .1s}
+.tabs button:hover{color:var(--tx)}
+.tabs button.on{background:none;color:var(--ac);border-bottom-color:var(--ac);font-weight:600}
+.btn,.chip{transition:background .15s,border-color .15s,transform .1s,filter .15s}
+.btn:hover{filter:brightness(.92)}
+.btn:active,.chip:active,.tabs button:active{transform:scale(.98)}
+.card{box-shadow:0 2px 8px rgba(31,26,20,.05)}
+#modal .card{animation:mIn .18s ease-out}
+@keyframes mIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+td.n,.kpi b{font-variant-numeric:tabular-nums}
+.tw{overflow:auto;max-height:70vh}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style><script>try{var t=localStorage.getItem("rt_theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script></head>
 <body>
-<header><h1>Royalé Touché · Contractor Scheme Dashboard<small id="meta">Signing in…</small></h1>
-<div id="hbtns" hidden><input type="file" id="file" accept=".xlsx,.xls,.xlsm" hidden><span class="who" id="who"></span><button class="btn" id="refresh" onclick="pull()">↻ Refresh</button><button class="btn alt" id="expTab" onclick="doExport('tab')" hidden>⬇ Export this tab</button><button class="btn alt" id="expAll" onclick="doExport('all')" hidden>⬇ Export all tabs</button><button class="btn alt" id="btnUpload" onclick="file.click()" hidden>⬆ Update database (Excel)</button><button class="btn alt" id="btnUsers" onclick="openUsers()" hidden>👥 Users</button><button class="btn alt" onclick="openPw()">🔑 Password</button><button class="btn alt" onclick="logout()">Sign out</button></div></header>
+<header><div class="brand"><img src="logo.png" alt="Royalé Touché" class="logo"><h1>Contractor Scheme Dashboard<small id="meta">Signing in…</small></h1></div>
+<div id="hbtns" hidden><input type="file" id="file" accept=".xlsx,.xls,.xlsm" hidden><button class="btn" id="refresh" onclick="pull()">↻ Refresh</button>
+<div class="dd" id="ddExp"><button class="btn alt" onclick="toggleDd('ddExp')">⬇ Export ▾</button><div class="dd-pop"><button id="expTab" onclick="doExport('tab');closeDd()" hidden>Export this tab</button><button id="expAll" onclick="doExport('all');closeDd()" hidden>Export all tabs</button></div></div>
+<button class="btn alt" id="btnUpload" onclick="file.click()" hidden>⬆ Update database</button>
+<button class="btn alt" id="btnUsers" onclick="openUsers()" hidden>👥 Users</button>
+<div class="dd" id="ddUser"><button class="btn alt" id="who" onclick="toggleDd('ddUser')">Name · Role ▾</button><div class="dd-pop"><button onclick="openPw();closeDd()">🔑 Change password</button><button id="thBtn" onclick="toggleTheme();closeDd()">🌙 Dark mode</button><button onclick="logout()">Sign out</button></div></div>
+</div></header>
 <div id="prog" hidden><div class="ptxt"><span id="pstep"></span><span id="ptime"></span></div><div class="pbar"><div id="pfill"></div></div></div>
 <main>
 <div id="drop" class="drop" hidden><h2 id="dropT">Loading…</h2>
@@ -81,7 +112,7 @@ label.chk{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:13px
 </main>
 <div id="login" class="ovl" hidden>
  <form class="card lg" id="loginForm" onsubmit="return doLogin(event)" hidden>
-  <h2>Royalé Touché</h2><p class="sum">Contractor Scheme Dashboard — please sign in</p>
+  <img src="logo.png" alt="Royalé Touché" style="height:96px;display:block;margin:0 auto 14px"><p class="sum" style="text-align:center">Contractor Scheme Dashboard — please sign in</p>
   <label>Username<input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
   <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
   <label class="chk"><input type="checkbox" id="lr"> Keep me signed in on this device (7 days)</label>
@@ -161,25 +192,33 @@ function build(cons,credits,meta,scope){
   o.peak=Math.max(o.v.t24/3,o.v.h1/6,o.v.h2/9);o.cm=o.v.cur/MO;o.dec=o.peak>0?(o.peak-o.cm)/o.peak:null;
   o.last=[2,1,0].map(i=>o.el[i]?tN(SC[i],o.v[SC[i].k])+' · '+SC[i].n:'').find(Boolean)||'—';
   o.best=Math.max(o.v.t24,o.v.h1,o.v.h2);o.raw=Raw[o.num]||[];return o});
+ R.forEach((o,i)=>o.idx=i);
  const when=meta&&meta.uploaded_at?new Date(meta.uploaded_at*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'';
  SRC='Database'+(when?' · updated '+when:'');
  $('#meta').textContent=`${R.length} contractors${scope==='own'?' (your BM)':''} · ${credits.length} manual credit records · current scheme pace based on ${MO.toFixed(1)} months`+(meta?` · data updated ${when} by ${meta.username}${meta.filename?' ('+meta.filename+')':''}`:'');
  F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''};$('#drop').hidden=true;$('#app').hidden=false;$('#err').textContent='';filters();tabs();view()}
 const opts=k=>[...new Set(R.map(o=>o[k]))].sort();
-function filters(){const sel=(id,l,a)=>a.length>1?`<select onchange="F.${id}=this.value;view()"><option value="">${l}</option>${a.map(x=>`<option ${F[id]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:'';
- $('#filters').innerHTML=`${msHTML('state')}${msHTML('city')}<input placeholder="Search name / phone" oninput="F.q=this.value;view()">${opts('sales').length>1?msHTML('sales'):''}${opts('bm').length>1?msHTML('bm'):''}
- <select onchange="F.st=this.value;view()"><option value="">Current status: all</option><option>Achieved</option><option>Below 300</option><option>No scan</option></select>
- <select onchange="F.prev=this.value;view()"><option value="">Prior schemes eligible: any</option><option value="0">0 of 3</option><option value="1">1 of 3</option><option value="2">2 of 3</option><option value="3">3 of 3</option></select>
- <span class="lbl">Eligible in:</span>${SC.map((s,i)=>`<span class="chip" onclick="chip(${i},this)">${s.n.replace(' (current)','')}</span>`).join('')}
- <input type="number" placeholder="Min current" oninput="F.mn=this.value;view()"><input type="number" placeholder="Max current" oninput="F.mx=this.value;view()"><span id="cnt"></span>`}
+function filters(){
+ const pv=[['','Prior schemes eligible: any'],['0','0 of 3'],['1','1 of 3'],['2','2 of 3'],['3','3 of 3']].map(([v,l])=>`<option value="${v}" ${F.prev===v?'selected':''}>${l}</option>`).join('');
+ const st=[['','Current status: all'],['Achieved','Achieved'],['Below 300','Below 300'],['No scan','No scan']].map(([v,l])=>`<option value="${v}" ${F.st===v?'selected':''}>${l}</option>`).join('');
+ $('#filters').innerHTML=`<div class="fr">
+  <input type="search" placeholder="Search name / phone" value="${esc(F.q)}" oninput="dq(this.value)" style="max-width:210px">
+  ${msHTML('state')}${msHTML('city')}${opts('sales').length>1?msHTML('sales'):''}${opts('bm').length>1?msHTML('bm'):''}
+  <button class="btn alt" id="clr" onclick="clearF()" hidden>Clear filters</button><span id="cnt"></span></div>
+ <div class="fr"><select aria-label="Current status" onchange="F.st=this.value;view()">${st}</select>
+  <select aria-label="Prior schemes eligible" onchange="F.prev=this.value;view()">${pv}</select>
+  <span class="lbl">Eligible in:</span>${SC.map((s,i)=>`<span class="chip${F.el.includes(i)?' on':''}" onclick="chip(${i},this)">${s.n.replace(' (current)','')}</span>`).join('')}
+  <input type="number" placeholder="Min current" value="${esc(F.mn)}" oninput="dn('mn',this.value)" style="width:110px">
+  <input type="number" placeholder="Max current" value="${esc(F.mx)}" oninput="dn('mx',this.value)" style="width:110px"></div>`;
+ $('#clr').hidden=!activeF()}
 function chip(i,el){const a=F.el.indexOf(i);a<0?F.el.push(i):F.el.splice(a,1);el.classList.toggle('on');view()}
-const TABS=[['ov','Overview & insights'],['cmp','1 · Scheme comparison'],['left','2 · Left current scheme'],['lp','3 · Left, eligible earlier'],['la','4 · Left, eligible in all earlier'],['zq','8 · Zero now, sold earlier, never qualified'],['bw','Best & worst']];
+const TABS=[['ov','Overview & insights'],['cmp','Scheme comparison'],['left','Left current scheme'],['lp','Left, eligible earlier'],['la','Left, eligible in all earlier'],['zq','Zero now, sold earlier, never qualified'],['bw','Best & worst']];
 function tabs(){$('#expTab').hidden=tab==='ov';$('#expAll').hidden=false;$('#tabs').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';tabs();view()">${t[1]}</button>`).join('')}
 const vis=()=>R.filter(o=>(!F.q||(o.name+o.num).toLowerCase().includes(F.q.toLowerCase()))&&(!F.state.length||F.state.includes(o.state))&&(!F.city.length||F.city.includes(o.city))&&(!F.sales.length||F.sales.includes(o.sales))&&(!F.bm.length||F.bm.includes(o.bm))&&(!F.st||o.st===F.st)&&(F.prev===''||o.pe==F.prev)&&F.el.every(i=>o.el[i])&&(F.mn===''||o.v.cur>=+F.mn)&&(F.mx===''||o.v.cur<=+F.mx));
-function view(){const v=vis();$('#cnt').textContent=`${v.length} of ${R.length} contractors`;$('#view').innerHTML=({ov:vOv,cmp:vCmp,left:vLeft,lp:vLp,la:vLa,zq:vZq,bw:vBw})[tab](v)}
+function view(){const v=vis();$('#clr').hidden=!activeF();$('#cnt').textContent=`${v.length} of ${R.length} contractors`;$('#view').innerHTML=({ov:vOv,cmp:vCmp,left:vLeft,lp:vLp,la:vLa,zq:vZq,bw:vBw})[tab](v)}
 function srt(id,i){const s=sortS[id]||{i:-1,d:-1};sortS[id]={i,d:s.i===i?-s.d:-1};view()}
 function table(id,cols,rows,def){const s=sortS[id]||def,sorted=[...rows].sort((a,b)=>{const x=cols[s.i][2](a),y=cols[s.i][2](b);return(x>y?1:x<y?-1:0)*s.d});
- return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.map(o=>`<tr onclick="det('${o.num}')">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>`}
+ return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,CAP).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>${sorted.length>CAP?`<p class="lbl">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`}
 const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`,cName=['Contractor',o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase()],cSales=['Sales person',o=>esc(o.sales),o=>o.sales],
 cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],'n'],
 trend=o=>o.dec==null?'—':o.dec<-.1?'<span class="bd up">▲ Up</span>':o.dec>.25?'<span class="bd dn">▼ Down</span>':'<span class="bd flat">▬ Flat</span>',
@@ -195,7 +234,7 @@ const priorSum=o=>o.v.t24+o.v.h1+o.v.h2,nSold=o=>[0,1,2].filter(i=>o.v[SC[i].k]>
 function vZq(v){const r=v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0);
  const cols=[cName,cSales,['Current',()=>'0',()=>0,'n'],cS(0),cS(1),cS(2),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (sheets short of 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
  return`<p class="sum"><b>${r.length}</b> contractors have <b>0 sheets in the current scheme</b>, sold in one or more earlier schemes (<b>${fmt(r.reduce((a,o)=>a+priorSum(o),0))}</b> sheets in total) but <b>never qualified</b> in any scheme. Sorted by total earlier sheets; “closest miss” shows how near they came to a first reward.</p>`+table('zq',cols,r,{i:7,d:-1})}
-function rank(t,a,val,sub,col,n=10){const l=a.slice(0,n),mx=Math.max(1,...l.map(o=>Math.abs(val(o))));return`<div class="card"><h3>${t}</h3>${l.length?'<ol>'+l.map((o,i)=>`<li onclick="det('${o.num}')"><span>${i+1}</span><div><b>${esc(o.name)}</b><small>${esc(sub(o))}</small></div><em>${fmt(val(o))}</em>${bar(Math.abs(val(o))/mx*100,col)}</li>`).join('')+'</ol>':'<p class="empty">None</p>'}</div>`}
+function rank(t,a,val,sub,col,n=10){const l=a.slice(0,n),mx=Math.max(1,...l.map(o=>Math.abs(val(o))));return`<div class="card"><h3>${t}</h3>${l.length?'<ol>'+l.map((o,i)=>`<li onclick="det(${o.idx})"><span>${i+1}</span><div><b>${esc(o.name)}</b><small>${esc(sub(o))}</small></div><em>${fmt(val(o))}</em>${bar(Math.abs(val(o))/mx*100,col)}</li>`).join('')+'</ol>':'<p class="empty">None</p>'}</div>`}
 function bwData(v){const by=f=>[...v].sort(f);return[
  {g:'Best',t:'Top current-scheme sheets',u:'Current sheets',a:by((a,b)=>b.v.cur-a.v.cur).filter(o=>o.v.cur>0),val:o=>o.v.cur,sub:o=>`${tN(SC[3],o.v.cur)} · ${o.sales}`},
  {g:'Best',t:'Most consistent (schemes qualified, then total sheets)',u:'Total sheets',a:by((a,b)=>(b.pe+b.ce)-(a.pe+a.ce)||b.tot-a.tot),val:o=>o.tot,sub:o=>`Qualified in ${o.pe+o.ce} of 4 schemes`},
@@ -229,7 +268,7 @@ function vOv(v){const n=v.length||1,ach=v.filter(o=>o.ce).length,p3=v.filter(o=>
  <li style="display:list-item;border:0;cursor:default"><b>${inact}</b> contractors have sheets recorded only before the current schemes.</li>
  <li style="display:list-item;border:0;cursor:default">Half-yearly bonanza (400+ sheets till 30 Sep ’26) can’t be date-split from the summary, so 400+ current sheets is used as a proxy.</li></ol></div>
  <div class="card"><h3>Sales-person performance (current scheme)</h3><table style="min-width:0"><tr><th>Sales person</th><th>Contractors</th><th>Sheets</th><th>Qualified</th><th>Left</th></tr>${Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>`<tr style="cursor:default"><td>${esc(x.n)}</td><td class="n">${x.c}</td><td class="n">${fmt(x.cur)}</td><td class="n">${x.ach}</td><td class="n">${x.left}</td></tr>`).join('')}</table></div></div>`}
-function det(n){const o=R.find(x=>x.num===n);if(!o)return;
+function det(i){const o=R[i];if(!o)return;
  const nx=(s,v)=>{const t=s.tiers.find(t=>v<t[0]);return t?`Next: ${t[1]} at ${t[0]} (need ${fmt(t[0]-v)} more)`:'Top tier reached'};
  const dt=d=>d instanceof Date?d.toLocaleDateString('en-GB'):esc(d??'');
  $('#mbody').innerHTML=`<button class="x" onclick="modal.style.display='none'">×</button><h3 style="font-size:20px;font-family:Georgia,serif">${esc(o.name)} ${badge(o)}</h3>
@@ -325,7 +364,7 @@ const openModal=()=>{$('#modal').style.display='flex'},closeModal=()=>{$('#modal
 let toastT;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',bad?7000:4500)}
 function showOverlay(id){$('#login').hidden=false;['loginForm','setupForm','forcePwForm'].forEach(i=>$('#'+i).hidden=i!==id)}
 function hdr(on){$('#hbtns').hidden=!on;if(!on)return;
- $('#who').textContent=(ME.name||ME.username)+' · '+ROLE[ME.role];$('#who').title=ME.role==='manager'?'You see contractors of: '+ME.bm.join(', '):'';
+ $('#who').textContent=(ME.name||ME.username)+' · '+ROLE[ME.role]+' ▾';$('#who').title=ME.role==='manager'?'You see contractors of: '+ME.bm.join(', '):'';
  $('#btnUpload').hidden=$('#btnUsers').hidden=ME.role!=='admin'}
 async function showLogin(msg){
  ME=null;tok.clear();R=[];Raw={};$('#view').innerHTML='';$('#app').hidden=true;$('#drop').hidden=true;$('#prog').hidden=true;closeModal();hdr(false);
@@ -453,9 +492,25 @@ async function userAct(a,id){const u=US.users.find(x=>x.id===id);if(!u)return;
   await openUsers()}
  catch(x){if(x.code!==401)toast('⚠ '+x.message,true)}}
 
+
+/* ---- round 2: theme, menus, debounce, Clear filters, Escape, row cap ---- */
+const CAP=500;
+function curTheme(){return document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
+function syncTheme(){const b=document.getElementById('thBtn');if(b)b.textContent=curTheme()==='dark'?'☀️ Light mode':'🌙 Dark mode'}
+function toggleTheme(){const n=curTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('rt_theme',n)}catch(e){}syncTheme()}
+function toggleDd(id){const d=document.getElementById(id),was=d.classList.contains('open');closeDd();if(!was)d.classList.add('open')}
+function closeDd(){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'))}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeDd()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeDd()}});
+const DB={};const dbc=(k,f,ms=150)=>{clearTimeout(DB[k]);DB[k]=setTimeout(f,ms)};
+const dq=v=>dbc('q',()=>{F.q=v;view()});
+const dn=(k,v)=>dbc(k,()=>{F[k]=v;view()});
+function activeF(){return !!(F.q||F.state.length||F.city.length||F.sales.length||F.bm.length||F.st||F.prev!==''||F.el.length||F.mn!==''||F.mx!=='')}
+function clearF(){Object.keys(DB).forEach(k=>clearTimeout(DB[k]));F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''};filters();view()}
+
 /* ---- Start ---- */
 (async()=>{
- if(!API){showLogin('config.js has no API address yet. Open config.js and put your Cloudflare Worker address in it.');return}
+ syncTheme();if(!API){showLogin('config.js has no API address yet. Open config.js and put your Cloudflare Worker address in it.');return}
  if(!tok.get()){showLogin();return}
  try{ME=(await api('/api/me')).user;afterLogin()}catch(x){if(x.code!==401)showLogin(x.message)}})();
 </script></body></html>
