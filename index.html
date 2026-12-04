@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Royalé Touché · Contractor Scheme Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<style>
+:root{--bg:#faf7f2;--card:#fff;--tx:#1f1a14;--mu:#6b6258;--bd:#e7dfd3;--ac:#a86a12;--ok:#1b7a43;--wn:#b36b00;--bad:#b3261e;--okb:#e3f4ea;--wnb:#fff1d6;--badb:#fde4e2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16120d;--card:#211b14;--tx:#f2ebe0;--mu:#a99d8c;--bd:#3a3126;--ac:#e0a64a;--ok:#5fd391;--wn:#f0b44c;--bad:#ff8a80;--okb:#17301f;--wnb:#3a2c10;--badb:#3b1a18;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16120d;--card:#211b14;--tx:#f2ebe0;--mu:#a99d8c;--bd:#3a3126;--ac:#e0a64a;--ok:#5fd391;--wn:#f0b44c;--bad:#ff8a80;--okb:#17301f;--wnb:#3a2c10;--badb:#3b1a18;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--bd)}
+h1{font:600 20px Georgia,serif;margin:0;letter-spacing:.3px}h1 small{display:block;font:12px system-ui;color:var(--mu);letter-spacing:0}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:13px}
+main{padding:16px 20px;max-width:1500px;margin:auto}
+.drop{border:2px dashed var(--bd);border-radius:14px;padding:48px 20px;text-align:center;background:var(--card)}.drop h2{margin:0 0 8px;font-family:Georgia,serif}
+.drop p{color:var(--mu);max-width:560px;margin:6px auto}.err{color:var(--bad);font-weight:600;margin-top:10px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.filters input,.filters select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:13px;max-width:170px}
+.filters input[type=number]{width:90px}.chip{border:1px solid var(--bd);border-radius:20px;padding:5px 10px;cursor:pointer;font-size:12px;user-select:none}.chip.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.lbl{color:var(--mu);font-size:12px}#cnt{margin-left:auto;color:var(--mu);font-size:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}.kpi b{display:block;font-size:26px;font-family:Georgia,serif}.kpi span{color:var(--mu);font-size:12px}
+h3{margin:0 0 10px;font-size:15px}.g2{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));margin-bottom:12px}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}table{border-collapse:collapse;width:100%;min-width:760px}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--mu);padding:9px 10px;border-bottom:1px solid var(--bd);cursor:pointer;white-space:nowrap;position:sticky;top:0;background:var(--card)}
+td{padding:8px 10px;border-bottom:1px solid var(--bd);vertical-align:top}tr:hover td{background:var(--bg);cursor:pointer}td.n{text-align:right;white-space:nowrap}td small,li small{display:block;color:var(--mu);font-size:11px}
+small.ok{color:var(--ok)!important}.empty{text-align:center;color:var(--mu);padding:26px}
+.bd{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}.Achieved,.up{background:var(--okb);color:var(--ok)}.Below{background:var(--wnb);color:var(--wn)}.No,.dn{background:var(--badb);color:var(--bad)}.flat{background:var(--bg);color:var(--mu)}
+.bar{display:block;height:7px;background:var(--bg);border-radius:4px;min-width:60px}.bar b{display:block;height:100%;border-radius:4px}
+ol{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;padding:7px 0;border-bottom:1px solid var(--bd);cursor:pointer;align-items:center}li span{color:var(--mu)}li em{font-style:normal;font-weight:700;text-align:right}li .bar{grid-column:2/4;margin-top:-2px}
+.note{background:var(--wnb);color:var(--tx);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+.sum{margin:0 0 10px;color:var(--mu)}.sum b{color:var(--tx)}
+#modal{position:fixed;inset:0;background:#0008;display:none;align-items:flex-start;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 14px 20px;overflow:auto;z-index:9}
+#modal .card{max-width:860px;width:100%}.x{float:right;background:none;border:0;color:var(--tx);font-size:22px;cursor:pointer}
+.sc{border:1px solid var(--bd);border-radius:10px;padding:10px}.sc b{font-size:20px;font-family:Georgia,serif}.trunc{max-width:340px;white-space:normal}
+.btn.alt{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.ms{position:relative}.ms>summary{list-style:none;cursor:pointer;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:7px 9px;font-size:13px;min-width:120px;max-width:210px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms>summary::-webkit-details-marker{display:none}.ms>summary::after{content:' ▾';color:var(--mu)}
+.ms .pop{position:absolute;z-index:8;top:100%;left:0;margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:10px;box-shadow:0 8px 24px #0004;padding:8px;width:240px;max-height:340px;overflow:auto}
+.ms .pop input[type=search]{width:100%;max-width:none;margin-bottom:6px}
+.ms .act{display:flex;gap:14px;font-size:12px;margin:0 0 4px 4px}.ms .act a{color:var(--ac);cursor:pointer;font-weight:600}
+.ms label{display:flex;gap:8px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;font-size:13px}.ms label:hover{background:var(--bg)}.ms label[hidden]{display:none}
+.ms input[type=checkbox]{width:auto;padding:0;margin:0;accent-color:var(--ac)}
+#prog{padding:10px 20px 12px;border-bottom:1px solid var(--bd);background:var(--card)}
+#prog .ptxt{display:flex;justify-content:space-between;gap:12px;font-size:13px;margin-bottom:6px;color:var(--tx)}#ptime{color:var(--mu);white-space:nowrap}
+.pbar{height:9px;border-radius:99px;background:var(--bd);overflow:hidden}
+#pfill{height:100%;width:0;background:var(--ac);border-radius:99px;transition:width .3s ease}
+#prog.ind #pfill{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px);background-size:22px 22px;animation:pmv .9s linear infinite}
+@keyframes pmv{to{background-position:22px 0}}
+/* ---- sign-in, users panel, toast (added) ---- */
+.who{font-size:12px;color:var(--mu);padding:0 6px;align-self:center}
+#hbtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#hbtns[hidden]{display:none}
+.ovl{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}.ovl[hidden]{display:none}
+.lg{width:100%;max-width:400px;padding:24px}.lg h2{font:600 22px Georgia,serif;margin:0 0 4px}.lg .sum{margin-bottom:6px}
+form label{display:block;font-size:12px;color:var(--mu);margin:10px 0 0}
+form label input,form label select{display:block;width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 10px;font-size:14px}
+label.chk{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:13px}label.chk input{width:auto;margin:0}
+.lg .btn{width:100%;margin-top:14px;padding:11px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:13px;z-index:30;max-width:90vw;display:none;box-shadow:0 6px 20px #0004}#toast.bad{background:var(--bad);color:#fff}
+.uform{border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:14px}.uform h4{margin:0 0 2px;font-size:14px}
+.frow{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.pw{display:flex;gap:6px;align-items:flex-end}.pw input{flex:1}.pw .btn{margin:0;padding:9px 10px;white-space:nowrap}
+.bmbox{max-height:150px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:4px;margin:6px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.bmbox label{display:flex;gap:6px;align-items:center;margin:0;padding:4px 6px;color:var(--tx);font-size:13px}.bmbox input{width:auto;margin:0}
+.uform .btns{display:flex;gap:8px;margin-top:12px}.uform .btns .btn{width:auto;margin:0}
+.ua{display:flex;gap:6px;flex-wrap:wrap}.ua .btn{padding:4px 9px;font-size:12px}.ua .btn.del{color:var(--bad);border-color:var(--bad)}
+.note ul{margin:6px 0 0;padding-left:18px}
+</style></head>
+<body>
+<header><h1>Royalé Touché · Contractor Scheme Dashboard<small id="meta">Signing in…</small></h1>
+<div id="hbtns" hidden><input type="file" id="file" accept=".xlsx,.xls,.xlsm" hidden><span class="who" id="who"></span><button class="btn" id="refresh" onclick="pull()">↻ Refresh</button><button class="btn alt" id="expTab" onclick="doExport('tab')" hidden>⬇ Export this tab</button><button class="btn alt" id="expAll" onclick="doExport('all')" hidden>⬇ Export all tabs</button><button class="btn alt" id="btnUpload" onclick="file.click()" hidden>⬆ Update database (Excel)</button><button class="btn alt" id="btnUsers" onclick="openUsers()" hidden>👥 Users</button><button class="btn alt" onclick="openPw()">🔑 Password</button><button class="btn alt" onclick="logout()">Sign out</button></div></header>
+<div id="prog" hidden><div class="ptxt"><span id="pstep"></span><span id="ptime"></span></div><div class="pbar"><div id="pfill"></div></div></div>
+<main>
+<div id="drop" class="drop" hidden><h2 id="dropT">Loading…</h2>
+<p id="dropP"></p>
+<button class="btn" id="dropBtn" hidden onclick="file.click()">Choose Excel file</button><div id="err" class="err"></div></div>
+<div id="app" hidden><div id="filters" class="filters"></div><div id="tabs" class="tabs"></div><div id="view"></div></div>
+</main>
+<div id="login" class="ovl" hidden>
+ <form class="card lg" id="loginForm" onsubmit="return doLogin(event)" hidden>
+  <h2>Royalé Touché</h2><p class="sum">Contractor Scheme Dashboard — please sign in</p>
+  <label>Username<input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+  <label>Password<input id="lp" type="password" autocomplete="current-password" required></label>
+  <label class="chk"><input type="checkbox" id="lr"> Keep me signed in on this device (7 days)</label>
+  <button class="btn" id="lbtn">Sign in</button><div id="lerr" class="err"></div>
+ </form>
+ <form class="card lg" id="setupForm" onsubmit="return doSetup(event)" hidden>
+  <h2>First-time setup</h2><p class="sum">Create the admin account. This screen only appears while no admin exists.</p>
+  <label>Setup key (the SETUP_KEY you saved in Cloudflare)<input id="sk" type="password" autocomplete="off" required></label>
+  <label>Admin username<input id="su" autocomplete="off" autocapitalize="none" spellcheck="false" required minlength="3"></label>
+  <label>Your name<input id="sn" autocomplete="off"></label>
+  <label>Admin password (at least 8 characters)<input id="sp" type="password" autocomplete="new-password" required minlength="8"></label>
+  <label>Repeat password<input id="sp2" type="password" autocomplete="new-password" required minlength="8"></label>
+  <button class="btn" id="sbtn">Create admin account</button><div id="serr" class="err"></div>
+ </form>
+ <form class="card lg" id="forcePwForm" onsubmit="return doForcePw(event)" hidden>
+  <h2>Choose a new password</h2><p class="sum">Your account was set up with a temporary password. Please choose your own to continue.</p>
+  <label>Temporary password<input id="fc" type="password" autocomplete="current-password" required></label>
+  <label>New password (at least 8 characters)<input id="fn" type="password" autocomplete="new-password" required minlength="8"></label>
+  <label>Repeat new password<input id="fn2" type="password" autocomplete="new-password" required minlength="8"></label>
+  <button class="btn">Save and continue</button><div id="ferr" class="err"></div>
+  <p class="sum" style="margin-top:12px"><a href="#" onclick="logout();return false">Sign out</a></p>
+ </form>
+</div>
+<div id="toast"></div>
+<div id="modal" onclick="if(event.target===this)this.style.display='none'"><div class="card" id="mbody"></div></div>
+<script>
+const $=s=>document.querySelector(s),fmt=n=>(+n||0).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SC=[
+{k:'t24',n:'Oct–Dec ’24',m:3,tiers:[[200,'Goa'],[400,'Dubai/Bangkok']]},
+{k:'h1',n:'Jan–Jun ’25',m:6,tiers:[[300,'Gold Voucher'],[600,'Bali'],[900,'Turkey'],[1200,'Italy']]},
+{k:'h2',n:'Jul ’25–Mar ’26',m:9,tiers:[[300,'Gold ₹20k'],[500,'Gold ₹40k'],[1000,'Malaysia (1)'],[1500,'Malaysia (2)'],[2000,'Switzerland (1)'],[3500,'Switzerland (2)']]},
+{k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}];
+const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
+let R=[],Raw={},tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''},sortS={};
+const tIdx=(s,v)=>{let r=-1;s.tiers.forEach((t,i)=>{if(v>=t[0])r=i});return r},tN=(s,v)=>{const i=tIdx(s,v);return i<0?'—':s.tiers[i][1]};
+const norm=s=>String(s??'').toLowerCase().replace(/\s+/g,' ').trim(),key=x=>String(x??'').replace(/\D/g,'').slice(-10);
+file.onchange=e=>{const f=e.target.files[0];file.value='';if(f)readUpload(f)};
+['dragover','drop'].forEach(t=>document.body.addEventListener(t,e=>{e.preventDefault();if(t==='drop'&&e.dataTransfer.files[0]&&ME&&ME.role==='admin')readUpload(e.dataTransfer.files[0])}));
+
+/* ---- Read the Excel workbook in the browser (admin upload). Same rules as before, but the result goes to the database ---- */
+const isoDate=d=>d instanceof Date&&!isNaN(d)?new Date(d.getTime()-d.getTimezoneOffset()*60000+60000).toISOString().slice(0,10):null;
+const dateVal=v=>v instanceof Date?isoDate(v):v==null?null:String(v).trim()||null,txt=v=>v==null?null:String(v).trim()||null;
+function parseWorkbook(buf){
+ const wb=XLSX.read(buf,{type:'array',cellDates:true}),sn=wb.SheetNames.find(n=>/summary/i.test(n));
+ if(!sn)throw new Error('No “CONTRACTOR’S SUMMARY” sheet found in this workbook.');
+ const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:null}),hi=rows.findIndex(r=>r.some(c=>/contractors? name/.test(norm(c))));
+ if(hi<0)throw new Error('Header row with “Contractors Name” not found.');
+ const H=rows[hi].map(norm),f=re=>H.findIndex(h=>re.test(h));
+ const C={name:f(/contractors? name/),num:f(/^number/),state:f(/^state/),city:f(/^city/),sales:f(/^sales person/),bm:f(/^bm$/),t24:f(/^till/),h1:f(/^jan 25/),h2:f(/^jul-25 to mar-26/),cur:f(/^scan sheet/),l7:f(/last 7/),tot:f(/^total sheet/)};
+ const miss=['name','num','t24','h1','h2','cur'].filter(k=>C[k]<0);if(miss.length)throw new Error('Missing columns: '+miss.join(', '));
+ // optional "BM" sheet (State, City, BM): used only to fill a BM that is blank in the summary sheet
+ const bmMap={},bs=wb.SheetNames.find(n=>/^bm$/i.test(n.trim()));
+ if(bs){const br=XLSX.utils.sheet_to_json(wb.Sheets[bs],{header:1,defval:null}),bh=(br[0]||[]).map(norm),iS=bh.indexOf('state'),iC=bh.indexOf('city'),iB=bh.indexOf('bm');
+  if(iS>=0&&iC>=0&&iB>=0)br.slice(1).forEach(r=>{if(r[iB])bmMap[norm(r[iS])+'|'+norm(r[iC])]=String(r[iB]).trim()})}
+ const credits=[];
+ wb.SheetNames.forEach(n=>{if(n===sn)return;const rr=XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:null}),h=(rr[0]||[]).map(norm),iN=h.indexOf('number'),iS=h.indexOf('total sheet');if(iN<0||iS<0)return;const iD=h.indexOf('date'),iR=h.indexOf('remark'),iP=h.indexOf('point'),iG=h.findIndex(x=>/given/.test(x));
+  rr.slice(1).forEach(r=>{const k=key(r[iN]);if(k)credits.push({sheet:n,num:k,date:dateVal(r[iD]),sheets:+r[iS]||0,point:txt(r[iP]),remark:txt(r[iR]),given_by:txt(r[iG])})})});
+ let fromMap=0;
+ const contractors=rows.slice(hi+1).filter(r=>r[C.name]&&r[C.num]&&key(r[C.num])).map(r=>{
+  const state=C.state<0?'':String(r[C.state]??'').trim(),city=C.city<0?'':String(r[C.city]??'').trim();
+  let bm=C.bm<0?'':String(r[C.bm]??'').trim();if(!bm){bm=bmMap[norm(state)+'|'+norm(city)]||'';if(bm)fromMap++}
+  const v={};SC.forEach(s=>v[s.k]=Math.round(+r[C[s.k]])||0);
+  return{name:String(r[C.name]).trim().replace(/\s+/g,' '),num:key(r[C.num]),sales:String(r[C.sales]??'').trim(),bm,city,state,t24:v.t24,h1:v.h1,h2:v.h2,cur:v.cur,
+   l7:C.l7<0?0:Math.round(+r[C.l7])||0,tot:Math.round((C.tot>=0&&+r[C.tot])||SC.reduce((a,s)=>a+v[s.k],0))}});
+ if(!contractors.length)throw new Error('No contractor rows found.');
+ const seen={},dups=new Set();contractors.forEach(c=>{seen[c.num]?dups.add(c.num):seen[c.num]=1});
+ return{contractors,credits,info:{noBm:contractors.filter(c=>!c.bm),fromMap,dups:[...dups],bms:new Set(contractors.map(c=>c.bm).filter(Boolean)).size}}}
+
+/* ---- Turn database rows into the dashboard's working data (same calculations as before) ---- */
+function build(cons,credits,meta,scope){
+ Raw={};credits.forEach(c=>{(Raw[c.num]=Raw[c.num]||[]).push({sh:c.sheet,d:/^\d{4}-\d{2}-\d{2}$/.test(c.date||'')?new Date(c.date+'T00:00:00'):c.date,s:c.sheets,p:c.point,rm:c.remark,g:c.given_by})});
+ R=cons.map(c=>{
+  const o={name:c.name,num:c.num,sales:c.sales||'—',bm:c.bm||'—',city:c.city||'',state:c.state||'',v:{t24:c.t24||0,h1:c.h1||0,h2:c.h2||0,cur:c.cur||0}};
+  o.tot=c.tot||SC.reduce((a,s)=>a+o.v[s.k],0);o.l7=c.l7||0;
+  o.el=SC.map(s=>o.v[s.k]>=s.tiers[0][0]);o.pe=o.el.slice(0,3).filter(Boolean).length;o.ce=o.el[3];
+  o.st=o.ce?'Achieved':o.v.cur>0?'Below 300':'No scan';o.gap=o.ce?0:300-o.v.cur;
+  o.peak=Math.max(o.v.t24/3,o.v.h1/6,o.v.h2/9);o.cm=o.v.cur/MO;o.dec=o.peak>0?(o.peak-o.cm)/o.peak:null;
+  o.last=[2,1,0].map(i=>o.el[i]?tN(SC[i],o.v[SC[i].k])+' · '+SC[i].n:'').find(Boolean)||'—';
+  o.best=Math.max(o.v.t24,o.v.h1,o.v.h2);o.raw=Raw[o.num]||[];return o});
+ const when=meta&&meta.uploaded_at?new Date(meta.uploaded_at*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'';
+ SRC='Database'+(when?' · updated '+when:'');
+ $('#meta').textContent=`${R.length} contractors${scope==='own'?' (your BM)':''} · ${credits.length} manual credit records · current scheme pace based on ${MO.toFixed(1)} months`+(meta?` · data updated ${when} by ${meta.username}${meta.filename?' ('+meta.filename+')':''}`:'');
+ F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''};$('#drop').hidden=true;$('#app').hidden=false;$('#err').textContent='';filters();tabs();view()}
+const opts=k=>[...new Set(R.map(o=>o[k]))].sort();
+function filters(){const sel=(id,l,a)=>a.length>1?`<select onchange="F.${id}=this.value;view()"><option value="">${l}</option>${a.map(x=>`<option ${F[id]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`:'';
+ $('#filters').innerHTML=`${msHTML('state')}${msHTML('city')}<input placeholder="Search name / phone" oninput="F.q=this.value;view()">${opts('sales').length>1?msHTML('sales'):''}${opts('bm').length>1?msHTML('bm'):''}
+ <select onchange="F.st=this.value;view()"><option value="">Current status: all</option><option>Achieved</option><option>Below 300</option><option>No scan</option></select>
+ <select onchange="F.prev=this.value;view()"><option value="">Prior schemes eligible: any</option><option value="0">0 of 3</option><option value="1">1 of 3</option><option value="2">2 of 3</option><option value="3">3 of 3</option></select>
+ <span class="lbl">Eligible in:</span>${SC.map((s,i)=>`<span class="chip" onclick="chip(${i},this)">${s.n.replace(' (current)','')}</span>`).join('')}
+ <input type="number" placeholder="Min current" oninput="F.mn=this.value;view()"><input type="number" placeholder="Max current" oninput="F.mx=this.value;view()"><span id="cnt"></span>`}
+function chip(i,el){const a=F.el.indexOf(i);a<0?F.el.push(i):F.el.splice(a,1);el.classList.toggle('on');view()}
+const TABS=[['ov','Overview & insights'],['cmp','1 · Scheme comparison'],['left','2 · Left current scheme'],['lp','3 · Left, eligible earlier'],['la','4 · Left, eligible in all earlier'],['zq','8 · Zero now, sold earlier, never qualified'],['bw','Best & worst']];
+function tabs(){$('#expTab').hidden=tab==='ov';$('#expAll').hidden=false;$('#tabs').innerHTML=TABS.map(t=>`<button class="${t[0]===tab?'on':''}" onclick="tab='${t[0]}';tabs();view()">${t[1]}</button>`).join('')}
+const vis=()=>R.filter(o=>(!F.q||(o.name+o.num).toLowerCase().includes(F.q.toLowerCase()))&&(!F.state.length||F.state.includes(o.state))&&(!F.city.length||F.city.includes(o.city))&&(!F.sales.length||F.sales.includes(o.sales))&&(!F.bm.length||F.bm.includes(o.bm))&&(!F.st||o.st===F.st)&&(F.prev===''||o.pe==F.prev)&&F.el.every(i=>o.el[i])&&(F.mn===''||o.v.cur>=+F.mn)&&(F.mx===''||o.v.cur<=+F.mx));
+function view(){const v=vis();$('#cnt').textContent=`${v.length} of ${R.length} contractors`;$('#view').innerHTML=({ov:vOv,cmp:vCmp,left:vLeft,lp:vLp,la:vLa,zq:vZq,bw:vBw})[tab](v)}
+function srt(id,i){const s=sortS[id]||{i:-1,d:-1};sortS[id]={i,d:s.i===i?-s.d:-1};view()}
+function table(id,cols,rows,def){const s=sortS[id]||def,sorted=[...rows].sort((a,b)=>{const x=cols[s.i][2](a),y=cols[s.i][2](b);return(x>y?1:x<y?-1:0)*s.d});
+ return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.map(o=>`<tr onclick="det('${o.num}')">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>`}
+const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`,cName=['Contractor',o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase()],cSales=['Sales person',o=>esc(o.sales),o=>o.sales],
+cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],'n'],
+trend=o=>o.dec==null?'—':o.dec<-.1?'<span class="bd up">▲ Up</span>':o.dec>.25?'<span class="bd dn">▼ Down</span>':'<span class="bd flat">▬ Flat</span>',
+bar=(p,c='var(--ac)')=>`<i class="bar"><b style="width:${Math.max(2,Math.min(100,p))}%;background:${c}"></b></i>`;
+function vCmp(v){const cols=[cName,cSales,cS(0),cS(1),cS(2),cS(3),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Current',badge,o=>o.v.cur,'n'],['Pace trend',trend,o=>o.dec==null?9:o.dec],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+ return`<p class="sum">Eligible per scheme (filtered): ${SC.map((s,i)=>`<b>${v.filter(o=>o.el[i]).length}</b> in ${s.n}`).join(' · ')}. “Pace trend” compares current sheets/month with the best earlier monthly pace. Click a row for full details.</p>`+table('cmp',cols,v,{i:7,d:-1})}
+const leftCols=[cName,cSales,['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(0),cS(1),cS(2),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+function vLeft(v){const r=v.filter(o=>!o.ce);return`<p class="sum"><b>${r.length}</b> contractors have not reached 300 sheets in the current scheme (<b>${r.filter(o=>o.v.cur==0).length}</b> with zero sheets, <b>${r.filter(o=>o.v.cur>0).length}</b> started but below 300).</p>`+table('left',leftCols,r,{i:2,d:-1})}
+function vLp(v){const r=v.filter(o=>!o.ce&&o.pe>=1);return`<p class="sum"><b>${r.length}</b> contractors were eligible in one or more earlier schemes but have not qualified in the current one — <b>${r.filter(o=>o.pe==3).length}</b> eligible in all 3, <b>${r.filter(o=>o.pe==2).length}</b> in 2, <b>${r.filter(o=>o.pe==1).length}</b> in 1.</p>`+table('lp',leftCols,r,{i:7,d:-1})}
+function vLa(v){const r=v.filter(o=>!o.ce&&o.pe==3);if(r.length)return`<p class="sum"><b>${r.length}</b> contractors qualified in all 3 earlier schemes but not the current one.</p>`+table('la',leftCols,r,{i:9,d:-1});
+ const n=v.filter(o=>!o.ce&&o.pe==2);return`<div class="note">No contractor in the current filter qualified in all 3 earlier schemes and is still short in the current scheme. Closest group below: eligible in <b>2 of 3</b> earlier schemes.</div>`+table('la2',leftCols,n,{i:9,d:-1})}
+const priorSum=o=>o.v.t24+o.v.h1+o.v.h2,nSold=o=>[0,1,2].filter(i=>o.v[SC[i].k]>0).length,nearGap=o=>Math.min(...[0,1,2].filter(i=>o.v[SC[i].k]>0).map(i=>SC[i].tiers[0][0]-o.v[SC[i].k]));
+function vZq(v){const r=v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0);
+ const cols=[cName,cSales,['Current',()=>'0',()=>0,'n'],cS(0),cS(1),cS(2),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (sheets short of 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+ return`<p class="sum"><b>${r.length}</b> contractors have <b>0 sheets in the current scheme</b>, sold in one or more earlier schemes (<b>${fmt(r.reduce((a,o)=>a+priorSum(o),0))}</b> sheets in total) but <b>never qualified</b> in any scheme. Sorted by total earlier sheets; “closest miss” shows how near they came to a first reward.</p>`+table('zq',cols,r,{i:7,d:-1})}
+function rank(t,a,val,sub,col,n=10){const l=a.slice(0,n),mx=Math.max(1,...l.map(o=>Math.abs(val(o))));return`<div class="card"><h3>${t}</h3>${l.length?'<ol>'+l.map((o,i)=>`<li onclick="det('${o.num}')"><span>${i+1}</span><div><b>${esc(o.name)}</b><small>${esc(sub(o))}</small></div><em>${fmt(val(o))}</em>${bar(Math.abs(val(o))/mx*100,col)}</li>`).join('')+'</ol>':'<p class="empty">None</p>'}</div>`}
+function bwData(v){const by=f=>[...v].sort(f);return[
+ {g:'Best',t:'Top current-scheme sheets',u:'Current sheets',a:by((a,b)=>b.v.cur-a.v.cur).filter(o=>o.v.cur>0),val:o=>o.v.cur,sub:o=>`${tN(SC[3],o.v.cur)} · ${o.sales}`},
+ {g:'Best',t:'Most consistent (schemes qualified, then total sheets)',u:'Total sheets',a:by((a,b)=>(b.pe+b.ce)-(a.pe+a.ce)||b.tot-a.tot),val:o=>o.tot,sub:o=>`Qualified in ${o.pe+o.ce} of 4 schemes`},
+ {g:'Best',t:'Fastest rising (sheets/month vs earlier best)',u:'Sheets/month increase',a:by((a,b)=>(b.cm-b.peak)-(a.cm-a.peak)).filter(o=>o.cm>o.peak&&o.v.cur>0),val:o=>Math.round((o.cm-o.peak)*10)/10,sub:o=>`${o.cm.toFixed(1)}/mo now vs ${o.peak.toFixed(1)}/mo earlier`},
+ {g:'Worst',t:'Dormant after qualifying (earlier eligible, 0 sheets now)',u:'Best earlier scheme sheets',a:by((a,b)=>b.best-a.best).filter(o=>o.pe>=1&&o.v.cur==0),val:o=>o.best,sub:o=>`Best earlier scheme · ${o.last}`},
+ {g:'Worst',t:'Biggest drop in monthly pace (% below earlier best)',u:'% drop in monthly pace',a:by((a,b)=>b.dec-a.dec).filter(o=>o.dec!=null&&o.dec>0&&o.peak>=10),val:o=>Math.round(o.dec*100),sub:o=>`${o.cm.toFixed(1)}/mo now vs ${o.peak.toFixed(1)}/mo earlier (value = % drop)`},
+ {g:'Worst',t:'Lowest active (started, but weakest current sheets)',u:'Current sheets',a:by((a,b)=>a.v.cur-b.v.cur).filter(o=>o.v.cur>0&&!o.ce),val:o=>o.v.cur,sub:o=>`${o.sales} · ${o.pe}/3 earlier`}]}
+function vBw(v){const d=bwData(v),card=x=>rank(x.t,x.a,x.val,x.sub,x.g==='Best'?'var(--ok)':'var(--bad)');
+ return`<h3 style="color:var(--ok)">Best performers</h3><div class="g2">${d.filter(x=>x.g==='Best').map(card).join('')}</div>
+ <h3 style="color:var(--bad)">Worst performers</h3><div class="g2">${d.filter(x=>x.g!=='Best').map(card).join('')}</div>`}
+function vOv(v){const n=v.length||1,ach=v.filter(o=>o.ce).length,p3=v.filter(o=>o.el[2]),ret=p3.length?Math.round(p3.filter(o=>o.ce).length/p3.length*100):0,cs=v.reduce((a,o)=>a+o.v.cur,0);
+ const sch=SC.map((s,i)=>({s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)})),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
+ const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
+ const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
+ dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
+ return`<div class="grid">
+ <div class="card kpi"><b>${v.length}</b><span>Contractors (filtered)</span></div>
+ <div class="card kpi"><b style="color:var(--ok)">${ach}</b><span>Qualified in current scheme (${Math.round(ach/n*100)}%)</span></div>
+ <div class="card kpi"><b style="color:var(--bad)">${v.length-ach}</b><span>Left from current scheme</span></div>
+ <div class="card kpi"><b>${ret}%</b><span>Retention: ${p3.length} eligible in Jul ’25–Mar ’26 → eligible now</span></div>
+ <div class="card kpi"><b>${fmt(cs)}</b><span>Current-scheme sheets (${(cs/MO).toFixed(0)}/month)</span></div>
+ <div class="card kpi"><b>${bon}</b><span>At 400+ sheets (Half-yearly bonanza proxy)</span></div></div>
+ <div class="g2"><div class="card"><h3>Scheme-by-scheme comparison</h3><table style="min-width:0"><tr><th>Scheme</th><th>Active</th><th>Eligible</th><th>Sheets</th><th>Sheets / month</th></tr>
+ ${sch.map(x=>`<tr style="cursor:default"><td>${x.s.n}</td><td class="n">${x.p}</td><td class="n">${x.e}</td><td class="n">${fmt(x.t)}</td><td>${fmt(Math.round(x.t/x.s.m))}${bar(x.t/x.s.m/mxT*100)}</td></tr>`).join('')}</table>
+ <p class="lbl">Schemes run for different lengths (3 / 6 / 9 / ${MO.toFixed(1)} months), so sheets per month is the fair comparison. “Active” = at least 1 sheet.</p></div>
+ <div class="card"><h3>Reward tier funnel (contractors reaching each tier)</h3>${SC.map((s,i)=>`<b>${s.n}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px">${s.tiers.map(t=>`<span class="bd flat">${t[1]} (${t[0]}+): <b>${v.filter(o=>o.v[s.k]>=t[0]).length}</b></span>`).join('')}</div>`).join('')}</div></div>
+ <div class="g2"><div class="card"><h3>Insights</h3><ol style="list-style:disc;padding-left:18px">
+ <li style="display:list-item;border:0;cursor:default"><b>${near.length}</b> contractors are 1–100 sheets short of 300 — the easiest win-back targets${near.length?': '+near.slice(0,5).map(o=>`${esc(o.name)} (${o.v.cur})`).join(', '):''}.</li>
+ <li style="display:list-item;border:0;cursor:default"><b>${dorm}</b> contractors qualified earlier but have zero sheets in the current scheme.</li>
+ <li style="display:list-item;border:0;cursor:default">Top 5 contractors deliver <b>${cs?Math.round(t5/cs*100):0}%</b> of current-scheme sheets — concentration risk.</li>
+ <li style="display:list-item;border:0;cursor:default"><b>${inact}</b> contractors have sheets recorded only before the current schemes.</li>
+ <li style="display:list-item;border:0;cursor:default">Half-yearly bonanza (400+ sheets till 30 Sep ’26) can’t be date-split from the summary, so 400+ current sheets is used as a proxy.</li></ol></div>
+ <div class="card"><h3>Sales-person performance (current scheme)</h3><table style="min-width:0"><tr><th>Sales person</th><th>Contractors</th><th>Sheets</th><th>Qualified</th><th>Left</th></tr>${Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>`<tr style="cursor:default"><td>${esc(x.n)}</td><td class="n">${x.c}</td><td class="n">${fmt(x.cur)}</td><td class="n">${x.ach}</td><td class="n">${x.left}</td></tr>`).join('')}</table></div></div>`}
+function det(n){const o=R.find(x=>x.num===n);if(!o)return;
+ const nx=(s,v)=>{const t=s.tiers.find(t=>v<t[0]);return t?`Next: ${t[1]} at ${t[0]} (need ${fmt(t[0]-v)} more)`:'Top tier reached'};
+ const dt=d=>d instanceof Date?d.toLocaleDateString('en-GB'):esc(d??'');
+ $('#mbody').innerHTML=`<button class="x" onclick="modal.style.display='none'">×</button><h3 style="font-size:20px;font-family:Georgia,serif">${esc(o.name)} ${badge(o)}</h3>
+ <p class="sum">${o.num} · Sales: <b>${esc(o.sales)}</b> · BM: <b>${esc(o.bm)}</b> · ${esc(o.city)} · Total sheets <b>${fmt(o.tot)}</b> · Last 7 days <b>${o.l7}</b> · Current pace <b>${o.cm.toFixed(1)}/mo</b> (earlier best ${o.peak.toFixed(1)}/mo)</p>
+ <div class="grid">${SC.map((s,i)=>`<div class="sc"><small class="lbl">${s.n}</small><br><b>${fmt(o.v[s.k])}</b> <span class="bd ${o.el[i]?'Achieved':'No'}">${o.el[i]?'Eligible':'Not eligible'}</span><br>Reward: <b>${tN(s,o.v[s.k])}</b><small>${nx(s,o.v[s.k])}</small></div>`).join('')}</div>
+ <h3>Manual credit / scan-issue history (${o.raw.length})</h3>${o.raw.length?`<div class="tw"><table style="min-width:600px"><tr><th>Sheet</th><th>Date</th><th>Sheets</th><th>Points</th><th>Remark</th><th>Handled by</th></tr>${o.raw.map(r=>`<tr style="cursor:default"><td>${esc(r.sh)}</td><td>${dt(r.d)}</td><td class="n">${r.s}</td><td class="n">${esc(r.p)}</td><td class="trunc">${esc(r.rm)}</td><td>${esc(r.g)}</td></tr>`).join('')}</table></div>`:'<p class="lbl">No manual credit records matched this phone number.</p>'}`;
+ $('#modal').style.display='flex'}
+
+/* ---- Multi-select dropdowns (State / City) ---- */
+let SRC='';
+const msName={state:['State','All states'],city:['City','All cities'],sales:['Sales person','All sales persons'],bm:['BM','All BMs']};
+// which filters narrow each dropdown's list (UP) and which must be re-checked when it changes (DEP)
+const UP={state:[],city:['state'],sales:['state','city','bm'],bm:['state','city','sales']};
+const DEP={state:['city','sales','bm'],city:['sales','bm'],sales:['bm'],bm:['sales']};
+function msOpts(id){return[...new Set(R.filter(o=>UP[id].every(k=>!F[k].length||F[k].includes(o[k]))).map(o=>o[id]).filter(Boolean))].sort()}
+const msTxt=id=>{const s=F[id];return s.length?`${msName[id][0]}: ${s.length===1?esc(s[0]):s.length+' selected'}`:msName[id][1]};
+function msHTML(id){const a=msOpts(id),sel=F[id];
+ return`<details class="ms" id="ms-${id}"><summary>${msTxt(id)}</summary><div class="pop"><input type="search" placeholder="Search…" oninput="msFind('${id}',this.value)"><div class="act"><a onclick="msAll('${id}',true)">Select all</a><a onclick="msAll('${id}',false)">Clear</a></div>${a.map(x=>`<label data-v="${esc(x.toLowerCase())}"><input type="checkbox" value="${esc(x)}" ${sel.includes(x)?'checked':''} onchange="msSync('${id}')"> ${esc(x)}</label>`).join('')||'<div class="lbl" style="padding:6px">No options</div>'}</div></details>`}
+function msFind(id,q){q=q.toLowerCase();document.querySelectorAll(`#ms-${id} label`).forEach(l=>l.hidden=!l.dataset.v.includes(q))}
+function msAll(id,on){document.querySelectorAll(`#ms-${id} label:not([hidden]) input`).forEach(c=>c.checked=on);msSync(id)}
+function msSync(id){F[id]=[...document.querySelectorAll(`#ms-${id} input[type=checkbox]:checked`)].map(c=>c.value);
+ const changed=[];
+ DEP[id].forEach(k=>{const keep=F[k].filter(x=>msOpts(k).includes(x));if(keep.length!==F[k].length)changed.push(k);F[k]=keep});
+ const redraw=k=>{const old=$('#ms-'+k);if(!old)return;const open=old.open;old.outerHTML=msHTML(k);if(open)$('#ms-'+k).open=true};
+ DEP[id].forEach(redraw);
+ if(changed.length&&(id==='sales'||id==='bm'))redraw(id);
+ const me=$('#ms-'+id);if(me)me.querySelector('summary').innerHTML=msTxt(id);
+ view()}
+document.addEventListener('click',e=>document.querySelectorAll('details.ms[open]').forEach(d=>{if(!d.contains(e.target))d.removeAttribute('open')}));
+
+/* ---- Excel export (follows current filters) ---- */
+const BWN=Infinity; // how many rows per Best/Worst list to export (Infinity = all)
+const rewardTxt=(i,o)=>o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible';
+const base=o=>({Contractor:o.name,Number:o.num,State:o.state,City:o.city,'Sales person':o.sales,BM:o.bm});
+const schCols=(o,idx)=>{const r={};idx.forEach(i=>{r[SC[i].n+' – sheets']=o.v[SC[i].k];r[SC[i].n+' – reward']=rewardTxt(i,o)});return r};
+const trendTxt=o=>o.dec==null?'—':o.dec<-.1?'Up':o.dec>.25?'Down':'Flat';
+const leftRow=o=>({...base(o),'Current sheets':o.v.cur,'Short of 300':o.gap,...schCols(o,[0,1,2]),'Prior schemes eligible':o.pe+'/3','Latest earlier reward':o.last,Total:o.tot});
+const EXP={
+ cmp:{name:'1 Scheme comparison',rows:v=>[...v].sort((a,b)=>b.v.cur-a.v.cur).map(o=>({...base(o),...schCols(o,[0,1,2,3]),'Prior schemes eligible':o.pe+'/3','Current status':o.st,'Pace trend':trendTxt(o),'Pace now (sheets/month)':+o.cm.toFixed(1),'Best earlier pace (sheets/month)':+o.peak.toFixed(1),Total:o.tot}))},
+ left:{name:'2 Left current scheme',rows:v=>v.filter(o=>!o.ce).sort((a,b)=>b.v.cur-a.v.cur).map(leftRow)},
+ lp:{name:'3 Left, eligible earlier',rows:v=>v.filter(o=>!o.ce&&o.pe>=1).sort((a,b)=>b.pe-a.pe||b.v.cur-a.v.cur).map(leftRow)},
+ la:{name:'4 Left, elig. in all earlier',rows:v=>{let r=v.filter(o=>!o.ce&&o.pe==3),g='Eligible in all 3 earlier schemes';
+   if(!r.length){r=v.filter(o=>!o.ce&&o.pe==2);g='Closest group: eligible in 2 of 3 earlier (none qualified in all 3)'}
+   return r.sort((a,b)=>b.tot-a.tot).map(o=>({Group:g,...leftRow(o)}))}},
+ zq:{name:'8 Zero now, never qualified',rows:v=>v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0).sort((a,b)=>priorSum(b)-priorSum(a)).map(o=>({...base(o),'Current sheets':0,...schCols(o,[0,1,2]),'Schemes with sales':nSold(o),'Total earlier sheets':priorSum(o),'Closest miss (sheets short of 1st tier)':nearGap(o),Total:o.tot}))},
+ bw:{name:'Best & worst',rows:v=>bwData(v).flatMap(x=>x.a.slice(0,BWN).map((o,i)=>({Group:x.g,Category:x.t,Rank:i+1,...base(o),Metric:x.u,Value:x.val(o),Detail:x.sub(o)})))}
+};
+const EXPTABS=['cmp','left','lp','la','zq','bw'];
+const filterInfo=()=>[['State',F.state.join(', ')||'All'],['City',F.city.join(', ')||'All'],['Search',F.q||'—'],['Sales person',F.sales.join(', ')||'All'],['BM',F.bm.join(', ')||'All'],['Current status',F.st||'All'],['Prior schemes eligible',F.prev===''?'Any':F.prev+' of 3'],['Eligible in',F.el.length?F.el.map(i=>SC[i].n).join(', '):'—'],['Min current sheets',F.mn||'—'],['Max current sheets',F.mx||'—']];
+function mkSheet(rows){if(!rows.length)rows=[{Note:'No contractors match the current filters'}];
+ const ws=XLSX.utils.json_to_sheet(rows),keys=Object.keys(rows[0]);
+ ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(k.length,...rows.slice(0,300).map(r=>String(r[k]??'').length))+2)}));
+ ws['!autofilter']={ref:ws['!ref']};return ws}
+function doExport(which){
+ if(!R.length)return;const v=vis(),ids=which==='all'?EXPTABS:[tab];if(!ids.every(i=>EXP[i]))return;
+ const wb=XLSX.utils.book_new();
+ ids.forEach(i=>XLSX.utils.book_append_sheet(wb,mkSheet(EXP[i].rows(v)),EXP[i].name));
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Filter','Value'],['Exported',new Date().toLocaleString('en-IN')],['Contractors in filter',v.length+' of '+R.length],['Data source',SRC],...filterInfo()]),'Filters applied');
+ const nm=which==='all'?'All_tabs':EXP[tab].name.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
+ XLSX.writeFile(wb,`Contractor_Dashboard_${nm}_${new Date().toLocaleDateString('en-CA')}.xlsx`)}
+
+/* ---- Loading progress bar ---- */
+const STEPW={1:30,2:30,3:62,4:78,5:92};
+const P={t0:0,tm:null};
+const paint=()=>new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r()}};try{requestAnimationFrame(()=>setTimeout(f,0))}catch(e){}setTimeout(f,80)});
+function progStart(){clearInterval(P.tm);P.t0=Date.now();const el=$('#prog');el.hidden=false;el.classList.add('ind');$('#pfill').style.width='3%';$('#pstep').textContent='Starting…';$('#ptime').textContent='0s elapsed';
+ P.tm=setInterval(()=>{$('#ptime').textContent=Math.round((Date.now()-P.t0)/1000)+'s elapsed'},400)}
+function progSet(step,label){const el=$('#prog');el.classList.add('ind');$('#pfill').style.width=STEPW[step]+'%';$('#pstep').textContent=`Step ${step} of 5 · ${label}`}
+const mb=n=>(n/1048576).toFixed(n<1048576?2:1)+' MB';
+function progDl(got,total){const el=$('#prog'),pct=total?Math.min(100,Math.round(got/total*100)):0;
+ if(total){el.classList.remove('ind');$('#pfill').style.width=(30+32*Math.min(1,got/total))+'%'}
+ $('#pstep').textContent=`Step 2 of 5 · Downloading data… ${mb(got)}${total?` of ${mb(total)} (${pct}%)`:''}`}
+function progDone(){clearInterval(P.tm);const el=$('#prog');el.classList.remove('ind');$('#pfill').style.width='100%';$('#pstep').textContent='Done ✓ Data loaded';$('#ptime').textContent=((Date.now()-P.t0)/1000).toFixed(1)+'s';setTimeout(()=>{el.hidden=true},900)}
+function progFail(){clearInterval(P.tm);$('#prog').hidden=true}
+
+/* ---- Sign-in, server calls ---- */
+const API=((window.APP_CONFIG&&APP_CONFIG.API)||'').replace(/\/+$/,'');
+let ME=null,PENDING=null,US={users:[],bms:[],edit:null};
+const ROLE={admin:'Admin',subadmin:'Sub-admin',manager:'Manager'};
+const tok={get:()=>{try{return localStorage.getItem('rt_tok')||sessionStorage.getItem('rt_tok')||''}catch(e){return''}},
+ set:(v,keep)=>{try{localStorage.removeItem('rt_tok');sessionStorage.removeItem('rt_tok');(keep?localStorage:sessionStorage).setItem('rt_tok',v)}catch(e){}},
+ clear:()=>{try{localStorage.removeItem('rt_tok');sessionStorage.removeItem('rt_tok')}catch(e){}}};
+async function api(path,o={}){
+ const h={'Content-Type':'application/json'},t=tok.get();if(t&&!o.anon)h.Authorization='Bearer '+t;
+ let r;try{r=await fetch(API+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined,cache:'no-store'})}
+ catch(e){throw new Error('Cannot reach the server. Check your internet connection, and that the address in config.js is correct.')}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(r.status===401&&!o.anon){showLogin((j&&j.error)||'Please sign in.');throw Object.assign(new Error('Signed out'),{code:401})}
+ if(r.status===403&&j&&j.code==='must_change'){showOverlay('forcePwForm');throw Object.assign(new Error(j.error),{code:'must_change'})}
+ if(!r.ok)throw new Error((j&&j.error)||'Server error ('+r.status+')');
+ return j}
+const openModal=()=>{$('#modal').style.display='flex'},closeModal=()=>{$('#modal').style.display='none'};
+let toastT;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className=bad?'bad':'';t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',bad?7000:4500)}
+function showOverlay(id){$('#login').hidden=false;['loginForm','setupForm','forcePwForm'].forEach(i=>$('#'+i).hidden=i!==id)}
+function hdr(on){$('#hbtns').hidden=!on;if(!on)return;
+ $('#who').textContent=(ME.name||ME.username)+' · '+ROLE[ME.role];$('#who').title=ME.role==='manager'?'You see contractors of: '+ME.bm.join(', '):'';
+ $('#btnUpload').hidden=$('#btnUsers').hidden=ME.role!=='admin'}
+async function showLogin(msg){
+ ME=null;tok.clear();R=[];Raw={};$('#view').innerHTML='';$('#app').hidden=true;$('#drop').hidden=true;$('#prog').hidden=true;closeModal();hdr(false);
+ $('#meta').textContent='Please sign in';showOverlay('loginForm');$('#lerr').textContent=msg?'⚠ '+msg:'';
+ try{const h=await (await fetch(API+'/api/health',{cache:'no-store'})).json();
+  if(!h.ok)$('#lerr').textContent='⚠ '+(h.error||'The server is not ready yet.');
+  else if(h.needsSetup)showOverlay('setupForm')}
+ catch(e){$('#lerr').textContent='⚠ Cannot reach the server'+(API?' at '+API:' (the address in config.js is empty)')+'. Check config.js and your internet connection.'}}
+async function doLogin(ev){ev.preventDefault();const b=$('#lbtn');b.disabled=true;b.textContent='Signing in…';$('#lerr').textContent='';
+ try{const keep=$('#lr').checked,r=await api('/api/login',{method:'POST',anon:true,body:{username:$('#lu').value,password:$('#lp').value,remember:keep}});
+  tok.set(r.token,keep);$('#lp').value='';ME=r.user;afterLogin()}
+ catch(x){$('#lerr').textContent='⚠ '+x.message}
+ finally{b.disabled=false;b.textContent='Sign in'}return false}
+async function doSetup(ev){ev.preventDefault();const e=$('#serr');e.textContent='';
+ if($('#sp').value!==$('#sp2').value){e.textContent='⚠ The two passwords do not match.';return false}
+ const b=$('#sbtn');b.disabled=true;
+ try{await api('/api/setup',{method:'POST',anon:true,body:{setupKey:$('#sk').value,username:$('#su').value,displayName:$('#sn').value,password:$('#sp').value}});
+  const r=await api('/api/login',{method:'POST',anon:true,body:{username:$('#su').value,password:$('#sp').value}});
+  tok.set(r.token,false);ME=r.user;$('#sk').value=$('#sp').value=$('#sp2').value='';afterLogin();toast('✓ Admin account created. Use “Users” to add sub-admins and managers, and “Update database” to upload your Excel.')}
+ catch(x){e.textContent='⚠ '+x.message}finally{b.disabled=false}return false}
+async function doForcePw(ev){ev.preventDefault();const e=$('#ferr');e.textContent='';
+ if($('#fn').value!==$('#fn2').value){e.textContent='⚠ The two new passwords do not match.';return false}
+ try{await api('/api/change-password',{method:'POST',body:{current:$('#fc').value,next:$('#fn').value}});
+  ME.mustChange=false;$('#fc').value=$('#fn').value=$('#fn2').value='';$('#login').hidden=true;toast('✓ Password changed');pull()}
+ catch(x){if(x.code!==401)e.textContent='⚠ '+x.message}return false}
+function afterLogin(){$('#login').hidden=true;hdr(true);if(ME.mustChange){showOverlay('forcePwForm');return}pull()}
+async function logout(){try{await api('/api/logout',{method:'POST'})}catch(e){}tok.clear();location.reload()}
+function openPw(){$('#mbody').innerHTML=`<button class="x" onclick="closeModal()">×</button><h3 style="font-size:18px">Change my password</h3><form onsubmit="return savePw(event)"><label>Current password<input id="pc" type="password" autocomplete="current-password" required></label><label>New password (at least 8 characters)<input id="pn" type="password" autocomplete="new-password" minlength="8" required></label><label>Repeat new password<input id="pn2" type="password" autocomplete="new-password" minlength="8" required></label><button class="btn" style="margin-top:14px">Change password</button><div id="perr" class="err"></div></form>`;openModal()}
+async function savePw(ev){ev.preventDefault();const e=$('#perr');e.textContent='';
+ if($('#pn').value!==$('#pn2').value){e.textContent='⚠ The two new passwords do not match.';return false}
+ try{await api('/api/change-password',{method:'POST',body:{current:$('#pc').value,next:$('#pn').value}});closeModal();toast('✓ Password changed')}catch(x){if(x.code!==401)e.textContent='⚠ '+x.message}return false}
+
+/* ---- Load data from the database (the server only sends what this user may see) ---- */
+async function pull(){
+ const btn=$('#refresh');btn.disabled=true;btn.textContent='Loading…';progStart();
+ try{
+  progSet(1,'Loading your data from the database…');
+  const d=await api('/api/data');
+  if(!d.contractors.length){progFail();$('#app').hidden=true;$('#meta').textContent='';const a=ME.role==='admin';
+   $('#dropT').textContent=a?'The database is empty':'No data to show yet';
+   $('#dropP').textContent=a?'Click “Choose Excel file” to fill the database. The CONTRACTOR’S SUMMARY sheet is required; the other sheets (2024, 2025, …) are read as manual credit history.':ME.role==='manager'?'No contractors are linked to your BM name yet. Please contact the admin.':'The admin has not uploaded any data yet.';
+   $('#dropBtn').hidden=!a;$('#drop').hidden=false;return}
+  progSet(4,'Processing contractor data…');await paint();
+  progSet(5,'Building dashboard…');await paint();
+  build(d.contractors,d.credits,d.meta,d.scope);progDone();
+ }catch(x){
+  progFail();if(x.code===401||x.code==='must_change')return;
+  $('#meta').textContent='⚠ '+x.message;
+  if($('#app').hidden){$('#dropT').textContent='Could not load the data';$('#dropP').textContent='';$('#dropBtn').hidden=true;$('#drop').hidden=false;$('#err').textContent='⚠ '+x.message}
+  else toast('⚠ '+x.message,true)
+ }finally{btn.disabled=false;btn.textContent='↻ Refresh'}
+}
+
+/* ---- Admin: update the database from an Excel file ---- */
+function readUpload(f){
+ if(!ME||ME.role!=='admin')return;
+ const fr=new FileReader();
+ fr.onload=async e=>{progStart();try{progSet(3,'Reading workbook…');await paint();const p=parseWorkbook(e.target.result);p.filename=f.name;PENDING=p;progFail();showUpload(p)}catch(x){progFail();toast('⚠ '+x.message,true)}};
+ fr.readAsArrayBuffer(f)}
+function showUpload(p){
+ const i=p.info,cur=R.length,w=[];
+ if(i.noBm.length)w.push(`<b>${i.noBm.length}</b> contractors have no BM, so only the admin and sub-admins can see them: ${i.noBm.slice(0,6).map(c=>esc(c.name)).join(', ')}${i.noBm.length>6?'…':''}`);
+ if(i.fromMap)w.push(`<b>${i.fromMap}</b> blank BM cells were filled from the “BM” sheet (by State + City).`);
+ if(i.dups.length)w.push(`<b>${i.dups.length}</b> phone numbers appear on more than one row (all rows are kept).`);
+ if(cur&&p.contractors.length<cur*.7)w.push(`This file has far fewer contractors than the database now holds (<b>${cur}</b>). Please make sure it is the right file.`);
+ $('#mbody').innerHTML=`<button class="x" onclick="closeModal()">×</button><h3 style="font-size:20px;font-family:Georgia,serif">Update database from Excel</h3>
+ <p class="sum">File: <b>${esc(p.filename)}</b></p>
+ <div class="grid"><div class="sc"><b>${p.contractors.length}</b><br><small class="lbl">Contractors (database now: ${cur})</small></div><div class="sc"><b>${p.credits.length}</b><br><small class="lbl">Manual credit records</small></div><div class="sc"><b>${i.bms}</b><br><small class="lbl">Different BM names</small></div></div>
+ ${w.length?`<div class="note"><b>Please check:</b><ul>${w.map(x=>`<li style="display:list-item;border:0;cursor:default">${x}</li>`).join('')}</ul></div>`:''}
+ <div class="note">This <b>replaces all data</b> in the database with this file. Everyone sees the new data the next time they open or refresh the dashboard.</div>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn alt" onclick="closeModal()">Cancel</button><button class="btn" id="goUp" onclick="confirmUpload()">Replace database</button></div>`;
+ openModal()}
+async function confirmUpload(){const b=$('#goUp');b.disabled=true;b.textContent='Uploading…';
+ try{const r=await api('/api/upload',{method:'POST',body:{filename:PENDING.filename,contractors:PENDING.contractors,credits:PENDING.credits}});
+  PENDING=null;closeModal();toast(`✓ Database updated: ${r.contractors} contractors, ${r.credits} credit records`);await pull()}
+ catch(x){b.disabled=false;b.textContent='Replace database';if(x.code!==401)toast('⚠ '+x.message,true)}}
+
+/* ---- Admin: users ---- */
+const nk=s=>String(s??'').replace(/\s+/g,' ').trim().toUpperCase(),fdt=t=>t?new Date(t*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'Never';
+async function openUsers(){
+ $('#mbody').innerHTML='<button class="x" onclick="closeModal()">×</button><h3 style="font-size:20px;font-family:Georgia,serif">Users</h3><p class="lbl">Loading…</p>';openModal();
+ try{const[u,b,l]=await Promise.all([api('/api/users'),api('/api/bm-list'),api('/api/uploads')]);US.users=u.users;US.bms=b.bms;US.ups=l.uploads;US.edit=null;renderUsers()}
+ catch(x){if(x.code!==401)$('#mbody').insertAdjacentHTML('beforeend','<p class="err">⚠ '+esc(x.message)+'</p>')}}
+function renderUsers(){
+ const e=US.edit,mine=new Set(e?e.bm:[]),all=[...US.bms.map(b=>({k:b.k,name:b.name,n:b.n})),...[...mine].filter(k=>!US.bms.some(b=>b.k===k)).map(k=>({k,name:k,n:0}))];
+ const form=`<form id="uform" class="uform" onsubmit="return saveUser(event)"><h4>${e?'Edit “'+esc(e.username)+'”':'Add a user'}</h4>
+ <div class="frow"><label>Username<input id="uu" value="${e?esc(e.username):''}" ${e?'disabled':''} autocomplete="off" autocapitalize="none" spellcheck="false" required minlength="3"></label>
+ <label>Full name<input id="un" value="${e?esc(e.name):''}" autocomplete="off"></label>
+ <label>Role<select id="ur" ${e?'disabled':''} onchange="roleChg()"><option value="manager" ${e&&e.role==='manager'?'selected':''}>Manager — sees only own contractors</option><option value="subadmin" ${e&&e.role==='subadmin'?'selected':''}>Sub-admin — sees all data, view only</option></select></label>
+ <label>${e?'New password (leave empty to keep the old one)':'Password (min 8 characters)'}<span class="pw"><input id="up" type="text" autocomplete="off" minlength="8" ${e?'':'required'}><button type="button" class="btn alt" onclick="genPw()">Generate</button></span></label></div>
+ <div id="ubm"><label style="margin-bottom:0">BM name(s) this manager can see — tick one or more</label><div class="bmbox">${all.map(b=>`<label><input type="checkbox" value="${esc(b.k)}" ${mine.has(b.k)?'checked':''}> ${esc(b.name)} <small class="lbl">${b.n?'('+b.n+')':''}</small></label>`).join('')||'<span class="lbl" style="padding:6px">No BM names yet — upload the Excel first, or type a name below.</span>'}</div>
+ <input id="ubx" placeholder="Another BM name (only if it is not in the list)" style="width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font-size:13px"></div>
+ <label class="chk"><input type="checkbox" id="umc" checked> Ask the user to choose their own password at first sign-in</label>
+ ${e?`<label class="chk"><input type="checkbox" id="uact" ${e.active?'checked':''}> Account is active</label>`:''}
+ <div class="btns"><button class="btn">${e?'Save changes':'Add user'}</button>${e?'<button type="button" class="btn alt" onclick="US.edit=null;renderUsers()">Cancel</button>':''}</div><div id="uerr" class="err"></div></form>`;
+ const rows=US.users.map(u=>`<tr style="cursor:default"><td><b>${esc(u.username)}</b><small>${esc(u.name)}</small></td><td>${ROLE[u.role]}</td>
+ <td class="trunc">${u.role==='manager'?(u.bm.map(esc).join(', ')||'—'):'All contractors'}</td>
+ <td>${!u.active?'<span class="bd flat">Switched off</span>':u.locked?'<span class="bd No">Locked</span>':'<span class="bd Achieved">Active</span>'}${u.mustChange?'<small>must set own password</small>':''}</td>
+ <td>${fdt(u.lastLogin)}</td>
+ <td>${u.role==='admin'?'<small>—</small>':`<div class="ua"><button class="btn alt" onclick="userAct('edit',${+u.id})">Edit</button>${u.locked?`<button class="btn alt" onclick="userAct('unlock',${+u.id})">Unlock</button>`:''}<button class="btn alt" onclick="userAct('toggle',${+u.id})">${u.active?'Switch off':'Switch on'}</button><button class="btn alt del" onclick="userAct('delete',${+u.id})">Delete</button></div>`}</td></tr>`).join('');
+ const ups=(US.ups||[]).map(u=>`<tr style="cursor:default"><td>${fdt(u.uploaded_at)}</td><td>${esc(u.username)}</td><td>${esc(u.filename)}</td><td class="n">${u.contractors}</td><td class="n">${u.credits}</td></tr>`).join('');
+ $('#mbody').innerHTML=`<button class="x" onclick="closeModal()">×</button><h3 style="font-size:20px;font-family:Georgia,serif">Users</h3>${form}
+ <div class="tw"><table style="min-width:720px"><tr><th>User</th><th>Role</th><th>Can see</th><th>Status</th><th>Last sign-in</th><th></th></tr>${rows}</table></div>
+ <h3 style="margin-top:16px">Recent database updates</h3>${ups?`<div class="tw"><table style="min-width:520px"><tr><th>When</th><th>By</th><th>File</th><th>Contractors</th><th>Credits</th></tr>${ups}</table></div>`:'<p class="lbl">No uploads yet.</p>'}`;
+ roleChg()}
+function roleChg(){const r=$('#ur');if($('#ubm'))$('#ubm').hidden=r.value!=='manager'}
+function genPw(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',u=crypto.getRandomValues(new Uint32Array(12));$('#up').value=[...u].map(x=>a[x%a.length]).join('')}
+async function saveUser(ev){ev.preventDefault();const e=US.edit,err=$('#uerr');err.textContent='';
+ const role=e?e.role:$('#ur').value,pw=$('#up').value;
+ const bm=[...document.querySelectorAll('.bmbox input:checked')].map(c=>c.value),x=$('#ubx').value.trim();if(x)bm.push(x);
+ try{
+  if(e){const body={displayName:$('#un').value,active:$('#uact').checked};
+   if(pw){body.password=pw;body.mustChange=$('#umc').checked}
+   if(role==='manager'&&JSON.stringify([...new Set(bm.map(nk))].sort())!==JSON.stringify([...e.bm].sort()))body.bm=bm;
+   await api('/api/users/'+e.id,{method:'PATCH',body});toast('✓ Saved')}
+  else{await api('/api/users',{method:'POST',body:{username:$('#uu').value,displayName:$('#un').value,role,password:pw,mustChange:$('#umc').checked,bm}});toast('✓ User added. Give them the username and password you set.')}
+  await openUsers()}
+ catch(x){if(x.code!==401)err.textContent='⚠ '+x.message}return false}
+async function userAct(a,id){const u=US.users.find(x=>x.id===id);if(!u)return;
+ try{
+  if(a==='edit'){US.edit=u;renderUsers();$('#uform').scrollIntoView({block:'nearest'});return}
+  if(a==='delete'){if(!confirm(`Delete user “${u.username}”? They will no longer be able to sign in.`))return;await api('/api/users/'+id,{method:'DELETE'});toast('✓ User deleted')}
+  if(a==='toggle'){await api('/api/users/'+id,{method:'PATCH',body:{active:!u.active}});toast(u.active?'✓ Switched off — they are signed out':'✓ Switched on')}
+  if(a==='unlock'){await api('/api/users/'+id,{method:'PATCH',body:{unlock:true}});toast('✓ Unlocked')}
+  await openUsers()}
+ catch(x){if(x.code!==401)toast('⚠ '+x.message,true)}}
+
+/* ---- Start ---- */
+(async()=>{
+ if(!API){showLogin('config.js has no API address yet. Open config.js and put your Cloudflare Worker address in it.');return}
+ if(!tok.get()){showLogin();return}
+ try{ME=(await api('/api/me')).user;afterLogin()}catch(x){if(x.code!==401)showLogin(x.message)}})();
+</script></body></html>
