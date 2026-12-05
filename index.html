@@ -14,6 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="config.js"></script>
 <style>
 :root{
@@ -1255,209 +1257,6 @@ label.chk input{width:17px;height:17px;margin:0;accent-color:var(--ac)}
   .filters input,.filters select,.ms .pop input[type=search],form label input,form label select{font-size:16px}
 }
 
-/* ---- PDF / Print Export Layout (Exact Website Theme, Logo & Background Graphics) ---- */
-#printRoot{display:none}
-@page{size:A4 landscape;margin:9mm 10mm}
-@media print{
-  *{
-    -webkit-print-color-adjust:exact!important;
-    print-color-adjust:exact!important;
-    color-adjust:exact!important;
-    animation:none!important;
-    transition:none!important;
-  }
-  html,body{
-    background:var(--bg)!important;
-    color:var(--tx)!important;
-    padding:0!important;
-    margin:0!important;
-    font-size:11.5px!important;
-    line-height:1.4!important;
-  }
-  header,main,#prog,#login,#modal,#toast{display:none!important}
-  #printRoot{display:block!important;width:100%!important}
-
-  .pr-hdr{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:14px;
-    background:var(--card)!important;
-    border:1px solid var(--bd)!important;
-    border-left:4px solid var(--ac)!important;
-    border-radius:12px;
-    padding:11px 15px;
-    margin-bottom:10px;
-    break-inside:avoid;
-    page-break-inside:avoid;
-  }
-  .pr-brand{display:flex;align-items:center;gap:11px;min-width:0}
-  .pr-logo{height:38px;width:auto;display:block;flex-shrink:0;object-fit:contain}
-  :root[data-theme="dark"] .pr-logo{
-    filter:brightness(1.85) saturate(1.15) contrast(1.06)!important;
-  }
-  .pr-title{
-    font-family:var(--font-disp);
-    font-weight:800;
-    font-size:16px;
-    line-height:1.2;
-    letter-spacing:-.02em;
-    color:var(--tx);
-    margin:0;
-  }
-  .pr-meta{font-size:10.5px;color:var(--mu);margin:3px 0 0;line-height:1.35}
-  .pr-right{text-align:right;flex-shrink:0}
-  .pr-badge{
-    display:inline-block;
-    background:var(--acb)!important;
-    color:var(--ac)!important;
-    font-family:var(--font-disp);
-    font-weight:700;
-    font-size:11px;
-    padding:3px 10px;
-    border-radius:99px;
-    margin-bottom:4px;
-  }
-  .pr-sub{font-size:10px;color:var(--mu);line-height:1.35}
-
-  .pr-filters{
-    display:flex;
-    flex-wrap:wrap;
-    align-items:center;
-    gap:6px;
-    background:var(--card)!important;
-    border:1px solid var(--bd)!important;
-    border-radius:10px;
-    padding:7px 11px;
-    margin-bottom:12px;
-    font-size:10.5px;
-    color:var(--mu);
-    break-inside:avoid;
-    page-break-inside:avoid;
-  }
-  .pr-fchip{
-    display:inline-flex;
-    align-items:center;
-    gap:4px;
-    background:var(--sub)!important;
-    border:1px solid var(--bd)!important;
-    color:var(--tx2)!important;
-    border-radius:99px;
-    padding:2px 8px;
-    font-size:10px;
-  }
-  .pr-fchip b{color:var(--tx);font-weight:600}
-
-  .pr-sec{margin-bottom:14px}
-  .pr-sec.pr-brk{break-before:page;page-break-before:always}
-  .pr-sec-hd{
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:10px;
-    background:var(--card)!important;
-    border:1px solid var(--bd)!important;
-    border-left:3.5px solid var(--ac)!important;
-    border-radius:10px;
-    padding:7px 12px;
-    margin-bottom:10px;
-    break-inside:avoid;
-    page-break-inside:avoid;
-    break-after:avoid;
-    page-break-after:avoid;
-  }
-  .pr-sec-l{display:flex;align-items:center;gap:9px}
-  .pr-sec-logo{height:22px;width:auto;display:block;object-fit:contain}
-  :root[data-theme="dark"] .pr-sec-logo{
-    filter:brightness(1.85) saturate(1.15) contrast(1.06)!important;
-  }
-  .pr-sec-title{
-    font-family:var(--font-disp);
-    font-weight:700;
-    font-size:13.5px;
-    letter-spacing:-.015em;
-    color:var(--tx);
-    margin:0;
-  }
-  .pr-sec-cnt{font-size:10.5px;color:var(--mu);font-weight:600}
-
-  #printRoot .grid{
-    display:grid!important;
-    grid-template-columns:repeat(6,minmax(0,1fr))!important;
-    gap:8px!important;
-    margin-bottom:10px!important;
-  }
-  #printRoot .g2{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:10px!important;
-    margin-bottom:10px!important;
-  }
-  #printRoot .card{
-    background:var(--card)!important;
-    border:1px solid var(--bd)!important;
-    border-radius:11px!important;
-    padding:11px 13px!important;
-    box-shadow:none!important;
-  }
-  #printRoot .card:not(.allow-split){
-    break-inside:avoid!important;
-    page-break-inside:avoid!important;
-  }
-  #printRoot .kpi{
-    padding:10px 11px!important;
-    break-inside:avoid!important;
-    page-break-inside:avoid!important;
-  }
-  #printRoot .kpi b{font-size:20px!important;margin-bottom:3px!important}
-  #printRoot .kpi span{font-size:10px!important;line-height:1.3!important}
-  #printRoot h3{font-size:10.5px!important;margin-bottom:8px!important}
-  #printRoot .sum{font-size:11px!important;margin-bottom:8px!important}
-  #printRoot .note{font-size:11px!important;padding:8px 11px!important;break-inside:avoid;page-break-inside:avoid}
-
-  #printRoot .tw{
-    overflow:visible!important;
-    max-height:none!important;
-    border-radius:10px!important;
-    box-shadow:none!important;
-  }
-  #printRoot .sp-scroll{overflow:visible!important;max-height:none!important}
-  #printRoot table{
-    min-width:0!important;
-    width:100%!important;
-    border-collapse:collapse!important;
-  }
-  #printRoot thead{display:table-header-group!important}
-  #printRoot th{
-    position:static!important;
-    background:var(--sub)!important;
-    padding:7px 7px!important;
-    font-size:9.5px!important;
-    letter-spacing:.04em!important;
-  }
-  #printRoot td{
-    padding:6px 7px!important;
-    font-size:10.5px!important;
-  }
-  #printRoot td small,#printRoot li small{font-size:9.5px!important}
-  #printRoot tr,#printRoot li{break-inside:avoid!important;page-break-inside:avoid!important}
-  #printRoot .bd{padding:2px 7px!important;font-size:9.5px!important}
-  #printRoot .bar{height:5px!important;min-width:48px!important}
-  #printRoot .bar b{transform:none!important}
-  #printRoot .ins-list li{padding:5px 4px!important;font-size:10.5px!important}
-  #printRoot li{padding:5px 4px!important;font-size:10.5px!important}
-
-  .pr-foot{
-    margin-top:12px;
-    padding-top:8px;
-    border-top:1px solid var(--bd);
-    display:flex;
-    justify-content:space-between;
-    font-size:9.5px;
-    color:var(--mu);
-  }
-}
-
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script>
@@ -1550,7 +1349,7 @@ try{
               </button>
               <button id="expPdfAll" onclick="doPdf('all');closeDd()">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h8"/></svg>
-                Export all tabs (.pdf)
+                Export all tabs (7 PDFs)
               </button>
             </div>
           </div>
@@ -1614,7 +1413,6 @@ try{
 
 <div id="toast"></div>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="card" id="mbody"></div></div>
-<div id="printRoot" aria-hidden="true"></div>
 
 <script>
 const $=s=>document.querySelector(s),fmt=n=>(+n||0).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1772,11 +1570,9 @@ function view(animate){
 }
 
 function srt(id,i){const s=sortS[id]||{i:-1,d:-1};sortS[id]={i,d:s.i===i?-s.d:-1};view()}
-let PRINT_ALL=false;
 function table(id,cols,rows,def){
   const s=sortS[id]||def,sorted=[...rows].sort((a,b)=>{const x=cols[s.i][2](a),y=cols[s.i][2](b);return(x>y?1:x<y?-1:0)*s.d});
-  const lim=PRINT_ALL?sorted.length:CAP;
-  return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,lim).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>${!PRINT_ALL&&sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
+  return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,CAP).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>${sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
 }
 
 const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`,cName=['Contractor',o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase()],cSales=['Sales person',o=>esc(o.sales),o=>o.sales],
@@ -1919,79 +1715,600 @@ function doExport(which){
   const nm=which==='all'?'All_tabs':EXP[tab].name.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
   XLSX.writeFile(wb,`Contractor_Dashboard_${nm}_${new Date().toLocaleDateString('en-CA')}.xlsx`)}
 
-/* ---- PDF export (preserves exact website visuals, logo & background graphics) ---- */
-const TAB_RENDER={ov:vOv,cmp:vCmp,left:vLeft,lp:vLp,la:vLa,zq:vZq,bw:vBw};
+/* ---- Direct PDF Export (No print dialog · Always Light Mode · Visual cards, bars, badges & logo · Real selectable text) ---- */
+const PDF_C={
+  bg:[244,247,249],card:[255,255,255],sub:[248,250,252],
+  tx:[15,23,42],tx2:[51,65,85],mu:[100,116,139],
+  bd:[226,232,240],bd2:[203,213,225],
+  ac:[13,148,136],acb:[230,244,241],
+  ok:[15,118,110],okt:[21,128,61],okb:[220,252,231],
+  wn:[180,83,9],wnb:[254,243,199],wnbd:[245,158,11],
+  bad:[190,18,60],badb:[255,228,230],
+  flat:[71,85,105],flatb:[241,245,249]
+};
+let _pdfLogo=null,PDF_BUSY=false;
+
+// Sanitize text for jsPDF Helvetica (WinAnsi/Latin-1) so Rupee/quotes/arrows never garble
+function pdfTxt(s){
+  return String(s??'')
+    .replace(/₹\s*/g,'Rs. ')
+    .replace(/[’‘]/g,"'")
+    .replace(/[“”]/g,'"')
+    .replace(/[–—]/g,'-')
+    .replace(/→/g,'->')
+    .replace(/…/g,'...')
+    .replace(/[▲▼▬]/g,'')
+    .replace(/[^\x20-\x7E\xA0-\xFF\n]/g,'')
+    .replace(/[ \t]+/g,' ')
+    .trim();
+}
+function pdfEllip(doc,str,maxW){
+  const t=pdfTxt(str);
+  if(doc.getTextWidth(t)<=maxW)return t;
+  let lo=0,hi=t.length;
+  while(lo<hi){const mid=(lo+hi+1)>>1;if(doc.getTextWidth(t.slice(0,mid)+'...')<=maxW)lo=mid;else hi=mid-1}
+  return t.slice(0,Math.max(1,lo))+'...';
+}
+// Load raw light-mode logo.png into a crisp PNG data URL (ignores any CSS dark-mode filter)
+async function getPdfLogo(){
+  if(_pdfLogo!==null)return _pdfLogo||null;
+  const imgToData=img=>{
+    try{
+      const nw=img.naturalWidth,nh=img.naturalHeight;
+      if(!nw||!nh)return null;
+      const scale=Math.min(1,480/Math.max(nw,nh)),cw=Math.max(1,Math.round(nw*scale)),ch=Math.max(1,Math.round(nh*scale));
+      const c=document.createElement('canvas');c.width=cw;c.height=ch;
+      c.getContext('2d').drawImage(img,0,0,cw,ch);
+      return{data:c.toDataURL('image/png'),ratio:nw/nh};
+    }catch(e){return null}
+  };
+  const dom=$('.logo');
+  if(dom&&dom.complete&&dom.naturalWidth){
+    const d=imgToData(dom);
+    if(d){_pdfLogo=d;return d}
+  }
+  const res=await new Promise(resolve=>{
+    const im=new Image();
+    im.onload=()=>resolve(imgToData(im));
+    im.onerror=()=>resolve(null);
+    im.src='logo.png';
+    setTimeout(()=>resolve(null),2500);
+  });
+  _pdfLogo=res||false;
+  return res;
+}
+
+function pdfBg(doc){doc.setFillColor(...PDF_C.bg);doc.rect(0,0,297,210,'F')}
+function pdfCard(doc,x,y,w,h,r=2.8,fill=PDF_C.card,stroke=PDF_C.bd){
+  doc.setFillColor(...fill);doc.setDrawColor(...stroke);doc.setLineWidth(0.25);
+  doc.roundedRect(x,y,w,h,r,r,'FD');
+}
+function pdfPill(doc,cx,cy,text,bg,fg,icon){
+  doc.setFont('helvetica','bold');doc.setFontSize(6.6);
+  const label=pdfTxt(text),tw=doc.getTextWidth(label),iw=icon?3.2:0,pw=tw+iw+5.2,ph=4.6;
+  const px=cx-pw/2,py=cy-ph/2;
+  doc.setFillColor(...bg);doc.roundedRect(px,py,pw,ph,2.2,2.2,'F');
+  doc.setTextColor(...fg);
+  if(icon==='up'){
+    doc.setFillColor(...fg);
+    doc.triangle(px+2.5,cy+1.0,px+4.3,cy+1.0,px+3.4,cy-1.0,'F');
+  }else if(icon==='dn'){
+    doc.setFillColor(...fg);
+    doc.triangle(px+2.5,cy-1.0,px+4.3,cy-1.0,px+3.4,cy+1.0,'F');
+  }else if(icon==='flat'){
+    doc.setFillColor(...fg);
+    doc.rect(px+2.4,cy-0.45,2.2,0.9,'F');
+  }
+  doc.text(label,px+2.6+iw,cy+1.15);
+}
+
+function pdfDrawHeader(doc,logo,tabTitle,vLen,nowStr){
+  const x=10,y=8,w=277,h=19;
+  pdfCard(doc,x,y,w,h,3);
+  // Teal left accent strip
+  doc.setFillColor(...PDF_C.ac);
+  doc.roundedRect(x,y,1.6,h,0.8,0.8,'F');
+  // Logo (light mode)
+  let lx=x+4.8;
+  if(logo){
+    const lh=12.8,lw=Math.min(20,lh*logo.ratio);
+    doc.addImage(logo.data,'PNG',lx,y+(h-lh)/2,lw,lh,undefined,'FAST');
+    lx+=lw+3.8;
+  }
+  // Right info block
+  const rx=x+w-4.5;
+  doc.setFont('helvetica','bold');doc.setFontSize(8);
+  const bTxt=pdfTxt(tabTitle),bw=doc.getTextWidth(bTxt)+7;
+  doc.setFillColor(...PDF_C.acb);
+  doc.roundedRect(rx-bw,y+3.2,bw,5.4,2.6,2.6,'F');
+  doc.setTextColor(...PDF_C.ac);
+  doc.text(bTxt,rx-bw/2,y+6.8,{align:'center'});
+  const whoStr=ME?`${ME.name||ME.username} (${ROLE[ME.role]||ME.role})`:'';
+  doc.setFont('helvetica','normal');doc.setFontSize(7.1);doc.setTextColor(...PDF_C.mu);
+  doc.text(pdfTxt(`Exported ${nowStr}${whoStr?' · '+whoStr:''}`),rx,y+12.2,{align:'right'});
+  doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(...PDF_C.tx2);
+  doc.text(`${fmt(vLen)} of ${fmt(R.length)} contractors`,rx,y+16.1,{align:'right'});
+
+  // Left title + meta
+  const maxTitleW=Math.max(90,(rx-Math.max(bw,76))-lx-6);
+  doc.setFont('helvetica','bold');doc.setFontSize(13.5);doc.setTextColor(...PDF_C.tx);
+  doc.text('Contractor Scheme Dashboard',lx,y+8.4);
+  doc.setFont('helvetica','normal');doc.setFontSize(7.4);doc.setTextColor(...PDF_C.mu);
+  const mLines=doc.splitTextToSize(pdfTxt($('#meta').textContent),maxTitleW).slice(0,2);
+  doc.text(mLines,lx,y+13.1);
+  return y+h+3;
+}
+
+function pdfDrawFilters(doc,y){
+  const active=filterInfo().filter(([,val])=>val&&val!=='All'&&val!=='Any'&&val!=='—');
+  const x=10,w=277,padX=4,padY=2.5,rowH=5.8;
+  doc.setFont('helvetica','bold');doc.setFontSize(7.2);
+  const lead=active.length?'Filters applied:':'Scope:';
+  const leadW=doc.getTextWidth(lead)+3;
+  const chips=active.length?active.map(([k,val])=>({k:pdfTxt(k),v:pdfTxt(val)})):[{k:'',v:'All contractors (no filters applied)'}];
+  // Pre-layout chips across lines
+  doc.setFontSize(6.8);
+  const placed=[];let cx=x+padX+leadW,row=0;
+  chips.forEach(c=>{
+    const txt=c.k?`${c.k}: ${c.v}`:c.v;
+    const cw=Math.min(w-padX*2-leadW,doc.getTextWidth(txt)+5.5);
+    if(cx+cw>x+w-padX&&cx>x+padX+leadW){row++;cx=x+padX+leadW}
+    placed.push({x:cx,row,w:cw,k:c.k,v:c.v});
+    cx+=cw+2.2;
+  });
+  const totalH=padY*2+(row+1)*rowH-1;
+  pdfCard(doc,x,y,w,totalH,2.4);
+  doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(...PDF_C.mu);
+  doc.text(lead,x+padX,y+padY+3.5);
+  placed.forEach(p=>{
+    const py=y+padY+p.row*rowH;
+    doc.setFillColor(...PDF_C.sub);doc.setDrawColor(...PDF_C.bd);doc.setLineWidth(0.2);
+    doc.roundedRect(p.x,py,p.w,4.7,2.2,2.2,'FD');
+    doc.setFontSize(6.8);
+    if(p.k){
+      doc.setFont('helvetica','normal');doc.setTextColor(...PDF_C.mu);
+      const kl=p.k+': ',kw=doc.getTextWidth(kl);
+      doc.text(kl,p.x+2.6,py+3.3);
+      doc.setFont('helvetica','bold');doc.setTextColor(...PDF_C.tx);
+      doc.text(pdfEllip(doc,p.v,Math.max(10,p.w-5.2-kw)),p.x+2.6+kw,py+3.3);
+    }else{
+      doc.setFont('helvetica','normal');doc.setTextColor(...PDF_C.tx2);
+      doc.text(p.v,p.x+2.6,py+3.3);
+    }
+  });
+  return y+totalH+3.5;
+}
+
+function pdfStampPages(doc,logo,tabTitle,vLen,nowStr){
+  const total=doc.getNumberOfPages();
+  for(let p=1;p<=total;p++){
+    doc.setPage(p);
+    if(p>1){
+      pdfCard(doc,10,6.5,277,9,2.2);
+      doc.setFillColor(...PDF_C.ac);doc.roundedRect(10,6.5,1.2,9,0.6,0.6,'F');
+      let lx=14;
+      if(logo){
+        const lh=5.8,lw=Math.min(10,lh*logo.ratio);
+        doc.addImage(logo.data,'PNG',lx,8.1,lw,lh,undefined,'FAST');
+        lx+=lw+2.5;
+      }
+      doc.setFont('helvetica','bold');doc.setFontSize(8.2);doc.setTextColor(...PDF_C.tx);
+      doc.text(pdfTxt(`Contractor Scheme Dashboard  ·  ${tabTitle}`),lx,12.2);
+      doc.setFont('helvetica','normal');doc.setFontSize(7.2);doc.setTextColor(...PDF_C.mu);
+      doc.text(`${fmt(vLen)} of ${fmt(R.length)} contractors`,283,12.2,{align:'right'});
+    }
+    // Footer
+    doc.setDrawColor(...PDF_C.bd);doc.setLineWidth(0.25);
+    doc.line(10,201,287,201);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...PDF_C.mu);
+    doc.text(pdfTxt(`Royalé Touché · Contractor Scheme Dashboard · ${tabTitle}`),10,205);
+    doc.text(pdfTxt(`Exported ${nowStr}`),148.5,205,{align:'center'});
+    doc.setFont('helvetica','bold');doc.setTextColor(...PDF_C.tx2);
+    doc.text(`Page ${p} of ${total}`,287,205,{align:'right'});
+  }
+}
+
+/* ---- Tab 1 PDF: Overview & insights ---- */
+function pdfBuildOv(doc,v,y,painted){
+  const n=v.length||1,ach=v.filter(o=>o.ce).length,p3=v.filter(o=>o.el[2]),ret=p3.length?Math.round(p3.filter(o=>o.ce).length/p3.length*100):0,cs=v.reduce((a,o)=>a+o.v.cur,0);
+  const sch=SC.map((s,i)=>({s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)})),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
+  const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
+  const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
+    dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
+
+  // Row 1: 6 KPI Cards
+  const kpis=[
+    {v:fmt(v.length),l:'Contractors (filtered)',c:PDF_C.tx,bar:PDF_C.ac},
+    {v:fmt(ach),l:`Qualified in current scheme (${Math.round(ach/n*100)}%)`,c:PDF_C.okt,bar:PDF_C.okt},
+    {v:fmt(v.length-ach),l:'Left from current scheme',c:PDF_C.bad,bar:PDF_C.bad},
+    {v:ret+'%',l:`Retention: ${p3.length} eligible in Jul '25-Mar '26 -> now`,c:PDF_C.tx,bar:PDF_C.ac},
+    {v:fmt(cs),l:`Current-scheme sheets (${fmt(Math.round(cs/MO))}/month)`,c:PDF_C.ac,bar:PDF_C.ac},
+    {v:fmt(bon),l:'At 400+ sheets (Half-yearly bonanza proxy)',c:PDF_C.tx,bar:PDF_C.ac}
+  ];
+  const gap=3,kw=(277-gap*5)/6,kh=21.5;
+  kpis.forEach((k,i)=>{
+    const kx=10+i*(kw+gap);
+    pdfCard(doc,kx,y,kw,kh,2.6);
+    doc.setFillColor(...k.bar);doc.roundedRect(kx,y,kw,1.1,0.5,0.5,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(15.5);doc.setTextColor(...k.c);
+    doc.text(k.v,kx+3.5,y+9.2);
+    doc.setFont('helvetica','normal');doc.setFontSize(6.9);doc.setTextColor(...PDF_C.mu);
+    const lines=doc.splitTextToSize(pdfTxt(k.l),kw-7).slice(0,2);
+    doc.text(lines,kx+3.5,y+13.8);
+  });
+  y+=kh+3.5;
+
+  // Row 2: Two side-by-side cards (Scheme Comparison + Reward Tier Funnel)
+  const cw=136.5,rx=10+cw+4;
+  // Pre-measure Reward Tier Funnel height
+  doc.setFontSize(6.6);
+  const funnelLayout=SC.map(s=>{
+    const pills=[];let px=0,prow=0;
+    s.tiers.forEach(t=>{
+      const cnt=v.filter(o=>o.v[s.k]>=t[0]).length;
+      const lbl=pdfTxt(`${t[1]} (${t[0]}+): `),cntTxt=String(cnt);
+      const pw=doc.getTextWidth(lbl)+doc.getTextWidth(cntTxt)+5.4;
+      if(px+pw>cw-8&&px>0){prow++;px=0}
+      pills.push({x:px,row:prow,w:pw,lbl,cntTxt});
+      px+=pw+1.8;
+    });
+    return{name:pdfTxt(s.n),pills,rows:prow+1};
+  });
+  const rightH=11+funnelLayout.reduce((a,f)=>a+4.6+f.rows*5.4+2.2,0);
+  const leftH=11+6.2+4*10.2+9;
+  const midH=Math.max(leftH,rightH,60);
+
+  // Left card: Scheme-by-scheme comparison
+  pdfCard(doc,10,y,cw,midH,2.8);
+  doc.setFont('helvetica','bold');doc.setFontSize(7.6);doc.setTextColor(...PDF_C.mu);
+  doc.text('SCHEME-BY-SCHEME COMPARISON',14,y+6.2);
+  // Table header inside card
+  const hy=y+9.5;
+  doc.setFillColor(...PDF_C.sub);doc.rect(13.5,hy,cw-7,6,'F');
+  doc.setDrawColor(...PDF_C.bd);doc.setLineWidth(0.2);doc.line(13.5,hy+6,10+cw-3.5,hy+6);
+  doc.setFont('helvetica','bold');doc.setFontSize(6.6);doc.setTextColor(...PDF_C.mu);
+  doc.text('SCHEME',15.5,hy+4.1);
+  doc.text('ACTIVE',67,hy+4.1,{align:'right'});
+  doc.text('ELIGIBLE',83,hy+4.1,{align:'right'});
+  doc.text('SHEETS',103,hy+4.1,{align:'right'});
+  doc.text('SHEETS / MO',107.5,hy+4.1);
+  sch.forEach((x,i)=>{
+    const ry=hy+6+i*10.2;
+    if(i>0){doc.setDrawColor(...PDF_C.bd);doc.line(13.5,ry,10+cw-3.5,ry)}
+    doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...PDF_C.tx);
+    doc.text(pdfEllip(doc,x.s.n,37),15.5,ry+6.0);
+    doc.setFont('helvetica','normal');doc.setTextColor(...PDF_C.tx2);
+    doc.text(fmt(x.p),67,ry+6.0,{align:'right'});
+    doc.text(fmt(x.e),83,ry+6.0,{align:'right'});
+    doc.text(fmt(x.t),103,ry+6.0,{align:'right'});
+    const spm=Math.round(x.t/x.s.m),pct=Math.max(2,Math.min(100,x.t/x.s.m/mxT*100));
+    doc.setFont('helvetica','bold');doc.setTextColor(...PDF_C.tx);
+    doc.text(fmt(spm),107.5,ry+4.5);
+    // Progress bar
+    const bx=107.5,by=ry+6.2,bw=cw-101.5;
+    doc.setFillColor(...PDF_C.flatb);doc.roundedRect(bx,by,bw,2.1,1,1,'F');
+    doc.setFillColor(...PDF_C.ac);doc.roundedRect(bx,by,Math.max(2,bw*pct/100),2.1,1,1,'F');
+  });
+  doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.setTextColor(...PDF_C.mu);
+  const footNote=doc.splitTextToSize(`Schemes run for different lengths (3 / 6 / 9 / ${MO.toFixed(1)} months), so sheets per month is the fair comparison. "Active" = at least 1 sheet.`,cw-8);
+  doc.text(footNote,14,hy+6+4*10.2+4.2);
+
+  // Right card: Reward tier funnel
+  pdfCard(doc,rx,y,cw,midH,2.8);
+  doc.setFont('helvetica','bold');doc.setFontSize(7.6);doc.setTextColor(...PDF_C.mu);
+  doc.text('REWARD TIER FUNNEL (CONTRACTORS REACHING EACH TIER)',rx+4,y+6.2);
+  let fy=y+11;
+  funnelLayout.forEach(f=>{
+    doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(...PDF_C.tx);
+    doc.text(f.name,rx+4,fy);
+    fy+=1.8;
+    f.pills.forEach(p=>{
+      const px=rx+4+p.x,py=fy+p.row*5.4;
+      doc.setFillColor(...PDF_C.flatb);doc.setDrawColor(...PDF_C.bd);doc.setLineWidth(0.18);
+      doc.roundedRect(px,py,p.w,4.5,2.1,2.1,'FD');
+      doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.setTextColor(...PDF_C.flat);
+      doc.text(p.lbl,px+2.4,py+3.1);
+      const lw=doc.getTextWidth(p.lbl);
+      doc.setFont('helvetica','bold');doc.setTextColor(...PDF_C.tx);
+      doc.text(p.cntTxt,px+2.4+lw,py+3.1);
+    });
+    fy+=f.rows*5.4+3.6;
+  });
+  y+=midH+3.5;
+
+  // Row 3: Key Insights Card
+  const insItems=[
+    `${near.length} contractors are 1-100 sheets short of 300 - the easiest win-back targets${near.length?': '+near.slice(0,5).map(o=>`${o.name} (${o.v.cur})`).join(', '):''}.`,
+    `${dorm} contractors qualified earlier but have zero sheets in the current scheme.`,
+    `Top 5 contractors deliver ${cs?Math.round(t5/cs*100):0}% of current-scheme sheets - concentration risk.`,
+    `${inact} contractors have sheets recorded only before the current schemes.`,
+    `Half-yearly bonanza (400+ sheets till 30 Sep '26) can't be date-split from the summary, so 400+ current sheets is used as a proxy.`
+  ];
+  doc.setFont('helvetica','normal');doc.setFontSize(7.6);
+  const insLines=insItems.map(t=>doc.splitTextToSize(pdfTxt(t),264));
+  const insH=10+insLines.reduce((a,l)=>a+l.length*3.9+1.6,0)+2;
+  if(y+insH>196){doc.addPage();pdfBg(doc);painted.add(doc.internal.getCurrentPageInfo().pageNumber);y=19}
+  pdfCard(doc,10,y,277,insH,2.8);
+  doc.setFont('helvetica','bold');doc.setFontSize(7.6);doc.setTextColor(...PDF_C.mu);
+  doc.text('KEY INSIGHTS',14,y+6.2);
+  let iy=y+11;
+  insLines.forEach(lines=>{
+    doc.setFillColor(...PDF_C.ac);doc.circle(15.2,iy-1,0.9,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(7.6);doc.setTextColor(...PDF_C.tx2);
+    doc.text(lines,18.2,iy);
+    iy+=lines.length*3.9+1.6;
+  });
+  y+=insH+4;
+
+  // Row 4: Sales-person performance (full auto-paginated table)
+  if(y>168){doc.addPage();pdfBg(doc);painted.add(doc.internal.getCurrentPageInfo().pageNumber);y=19}
+  pdfCard(doc,10,y,277,7.6,2.2);
+  doc.setFillColor(...PDF_C.ac);doc.roundedRect(10,y,1.4,7.6,0.7,0.7,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(7.8);doc.setTextColor(...PDF_C.mu);
+  doc.text('SALES-PERSON PERFORMANCE (CURRENT SCHEME)',14.5,y+5);
+  y+=9;
+
+  const spRows=Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>[pdfTxt(x.n),fmt(x.c),fmt(x.cur),fmt(x.ach),fmt(x.left)]);
+  doc.autoTable({
+    startY:y,
+    margin:{top:18.5,bottom:12,left:10,right:10},
+    head:[['SALES PERSON','CONTRACTORS','SHEETS','QUALIFIED','LEFT']],
+    body:spRows.length?spRows:[['No data','-','-','-','-']],
+    theme:'grid',
+    styles:{font:'helvetica',fontSize:8,cellPadding:{top:2.4,right:3.5,bottom:2.4,left:3.5},textColor:PDF_C.tx,fillColor:PDF_C.card,lineColor:PDF_C.bd,lineWidth:0.2},
+    headStyles:{fillColor:PDF_C.sub,textColor:PDF_C.mu,fontStyle:'bold',fontSize:7.2},
+    columnStyles:{
+      0:{cellWidth:117,fontStyle:'bold'},
+      1:{cellWidth:40,halign:'right'},
+      2:{cellWidth:40,halign:'right'},
+      3:{cellWidth:40,halign:'right',textColor:PDF_C.okt,fontStyle:'bold'},
+      4:{cellWidth:40,halign:'right'}
+    },
+    willDrawPage:()=>{const pn=doc.internal.getCurrentPageInfo().pageNumber;if(!painted.has(pn)){pdfBg(doc);painted.add(pn)}}
+  });
+}
+
+/* ---- Tabs 2-6 PDF: Full Data Tables (exact website columns, 2-line cells & colored badges) ---- */
+function pdfBuildTableTab(doc,id,v,y,painted){
+  let rows=v,sumTxt='',isWarn=false,sortKey=id,defSort,cols;
+  const sCol=(i,w)=>({h:pdfTxt(SC[i].n),w,type:'sch',si:i,sort:o=>o.v[SC[i].k]});
+
+  if(id==='cmp'){
+    sumTxt=`Eligible per scheme (filtered): ${SC.map((s,i)=>`${v.filter(o=>o.el[i]).length} in ${s.n}`).join(' · ')}. "Pace trend" compares current sheets/month with the best earlier monthly pace.`;
+    defSort={i:7,d:-1};
+    cols=[
+      {h:'CONTRACTOR',w:46,type:'con',sort:o=>o.name.toLowerCase()},
+      {h:'SALES PERSON',w:28,val:o=>o.sales,sort:o=>o.sales},
+      sCol(0,25),sCol(1,26),sCol(2,28),sCol(3,31),
+      {h:'PRIOR ELIG.',w:17,align:'right',val:o=>o.pe+'/3',sort:o=>o.pe},
+      {h:'CURRENT',w:24,type:'st',sort:o=>o.v.cur},
+      {h:'PACE TREND',w:24,type:'tr',sort:o=>o.dec==null?9:o.dec},
+      {h:'TOTAL',w:28,align:'right',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
+    ];
+  }else if(id==='left'||id==='lp'||id==='la'){
+    if(id==='left'){
+      rows=v.filter(o=>!o.ce);defSort={i:2,d:-1};
+      sumTxt=`${rows.length} contractors have not reached 300 sheets in the current scheme (${rows.filter(o=>o.v.cur==0).length} with zero sheets, ${rows.filter(o=>o.v.cur>0).length} started but below 300).`;
+    }else if(id==='lp'){
+      rows=v.filter(o=>!o.ce&&o.pe>=1);defSort={i:7,d:-1};
+      sumTxt=`${rows.length} contractors were eligible in one or more earlier schemes but have not qualified in the current one - ${rows.filter(o=>o.pe==3).length} eligible in all 3, ${rows.filter(o=>o.pe==2).length} in 2, ${rows.filter(o=>o.pe==1).length} in 1.`;
+    }else{
+      rows=v.filter(o=>!o.ce&&o.pe==3);defSort={i:9,d:-1};
+      if(rows.length){sumTxt=`${rows.length} contractors qualified in all 3 earlier schemes but not the current one.`}
+      else{
+        rows=v.filter(o=>!o.ce&&o.pe==2);sortKey='la2';isWarn=true;
+        sumTxt='No contractor in the current filter qualified in all 3 earlier schemes and is still short in the current scheme. Closest group below: eligible in 2 of 3 earlier schemes.';
+      }
+    }
+    cols=[
+      {h:'CONTRACTOR',w:44,type:'con',sort:o=>o.name.toLowerCase()},
+      {h:'SALES PERSON',w:28,val:o=>o.sales,sort:o=>o.sales},
+      {h:'CURRENT',w:18,align:'right',val:o=>fmt(o.v.cur),sort:o=>o.v.cur},
+      {h:'SHORT OF 300',w:21,align:'right',val:o=>fmt(o.gap),sort:o=>o.gap},
+      sCol(0,24),sCol(1,25),sCol(2,28),
+      {h:'PRIOR ELIG.',w:17,align:'right',val:o=>o.pe+'/3',sort:o=>o.pe},
+      {h:'LATEST EARLIER REWARD',w:48,val:o=>o.last,sort:o=>o.last},
+      {h:'TOTAL',w:24,align:'right',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
+    ];
+  }else if(id==='zq'){
+    rows=v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0);defSort={i:7,d:-1};
+    sumTxt=`${rows.length} contractors have 0 sheets in the current scheme, sold in one or more earlier schemes (${fmt(rows.reduce((a,o)=>a+priorSum(o),0))} sheets in total) but never qualified in any scheme.`;
+    cols=[
+      {h:'CONTRACTOR',w:46,type:'con',sort:o=>o.name.toLowerCase()},
+      {h:'SALES PERSON',w:30,val:o=>o.sales,sort:o=>o.sales},
+      {h:'CURRENT',w:16,align:'right',val:()=>'0',sort:()=>0},
+      sCol(0,26),sCol(1,26),sCol(2,28),
+      {h:'SCHEMES W/ SALES',w:24,align:'right',val:o=>nSold(o)+'/3',sort:nSold},
+      {h:'EARLIER SHEETS',w:26,align:'right',val:o=>fmt(priorSum(o)),sort:priorSum},
+      {h:'CLOSEST MISS',w:29,align:'right',val:o=>fmt(nearGap(o)),sort:nearGap},
+      {h:'TOTAL',w:26,align:'right',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
+    ];
+  }
+
+  // Summary / warning banner card
+  doc.setFont('helvetica','normal');doc.setFontSize(7.6);
+  const sLines=doc.splitTextToSize(pdfTxt(sumTxt),269);
+  const sH=sLines.length*3.8+4.6;
+  pdfCard(doc,10,y,277,sH,2.4,isWarn?PDF_C.wnb:PDF_C.card,isWarn?PDF_C.wnbd:PDF_C.bd);
+  doc.setTextColor(...(isWarn?PDF_C.wn:PDF_C.tx2));
+  doc.text(sLines,14,y+4.6);
+  y+=sH+3;
+
+  // Sort rows identically to website view
+  const s=sortS[sortKey]||defSort;
+  const sorted=[...rows].sort((a,b)=>{const x=cols[s.i].sort(a),y2=cols[s.i].sort(b);return(x>y2?1:x<y2?-1:0)*s.d});
+
+  const body=sorted.map(o=>cols.map(c=>{
+    if(c.type==='con')return{content:'',_con:{n:pdfTxt(o.name),p:pdfTxt(o.num)}};
+    if(c.type==='sch'){const k=SC[c.si].k;return{content:'',_sch:{v:fmt(o.v[k]),ok:o.el[c.si],r:pdfTxt(o.el[c.si]?tN(SC[c.si],o.v[k]):'Not eligible')}}}
+    if(c.type==='st')return{content:'',_st:o.st};
+    if(c.type==='tr')return{content:'',_tr:o.dec==null?'none':o.dec<-.1?'up':o.dec>.25?'dn':'flat'};
+    return pdfTxt(c.val(o));
+  }));
+
+  const colStyles={};
+  cols.forEach((c,i)=>{
+    colStyles[i]={cellWidth:c.w,halign:c.align||(c.type==='sch'?'right':(c.type==='st'||c.type==='tr')?'center':'left')};
+    if(c.bold)colStyles[i].fontStyle='bold';
+  });
+
+  doc.autoTable({
+    startY:y,
+    margin:{top:18.5,bottom:12,left:10,right:10},
+    head:[cols.map(c=>c.h)],
+    body:body.length?body:[[{content:'No contractors match the current filters',colSpan:cols.length,styles:{halign:'center',textColor:PDF_C.mu,cellPadding:8}}]],
+    theme:'grid',
+    styles:{font:'helvetica',fontSize:7.4,minCellHeight:9.8,valign:'middle',cellPadding:{top:1.8,right:2.4,bottom:1.8,left:2.4},textColor:PDF_C.tx,fillColor:PDF_C.card,lineColor:PDF_C.bd,lineWidth:0.2},
+    headStyles:{fillColor:PDF_C.sub,textColor:PDF_C.mu,fontStyle:'bold',fontSize:6.7,minCellHeight:7.5,cellPadding:{top:2.2,right:2.4,bottom:2.2,left:2.4}},
+    alternateRowStyles:{fillColor:[252,253,254]},
+    columnStyles:colStyles,
+    willDrawPage:()=>{const pn=doc.internal.getCurrentPageInfo().pageNumber;if(!painted.has(pn)){pdfBg(doc);painted.add(pn)}},
+    didDrawCell:data=>{
+      if(data.section!=='body')return;
+      const raw=data.cell.raw;
+      if(!raw||typeof raw!=='object')return;
+      const {x,y:cy,width:cw,height:ch}=data.cell;
+      const midY=cy+ch/2;
+      if(raw._con){
+        doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...PDF_C.tx);
+        doc.text(pdfEllip(doc,raw._con.n,cw-4.4),x+2.2,midY-0.7);
+        doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...PDF_C.mu);
+        doc.text(raw._con.p,x+2.2,midY+2.9);
+      }else if(raw._sch){
+        doc.setFont('helvetica','bold');doc.setFontSize(7.6);doc.setTextColor(...PDF_C.tx);
+        doc.text(raw._sch.v,x+cw-2.2,midY-0.7,{align:'right'});
+        doc.setFont('helvetica',raw._sch.ok?'bold':'normal');doc.setFontSize(6.3);
+        doc.setTextColor(...(raw._sch.ok?PDF_C.okt:PDF_C.mu));
+        doc.text(pdfEllip(doc,raw._sch.r,cw-4.2),x+cw-2.2,midY+2.9,{align:'right'});
+      }else if(raw._st){
+        const bg=raw._st==='Achieved'?PDF_C.okb:raw._st==='Below 300'?PDF_C.wnb:PDF_C.badb;
+        const fg=raw._st==='Achieved'?PDF_C.okt:raw._st==='Below 300'?PDF_C.wn:PDF_C.bad;
+        pdfPill(doc,x+cw/2,midY,raw._st,bg,fg,null);
+      }else if(raw._tr){
+        if(raw._tr==='none'){
+          doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...PDF_C.mu);
+          doc.text('-',x+cw/2,midY+1,{align:'center'});
+        }else if(raw._tr==='up')pdfPill(doc,x+cw/2,midY,'Up',PDF_C.okb,PDF_C.okt,'up');
+        else if(raw._tr==='dn')pdfPill(doc,x+cw/2,midY,'Down',PDF_C.badb,PDF_C.bad,'dn');
+        else pdfPill(doc,x+cw/2,midY,'Flat',PDF_C.flatb,PDF_C.flat,'flat');
+      }
+    }
+  });
+}
+
+/* ---- Tab 7 PDF: Best & worst (3-card visual grid per group: Page 1 Best, Page 2 Worst) ---- */
+function pdfBuildBw(doc,v,y,painted){
+  const all=bwData(v);
+  const drawGroup=(label,items,accent,startY)=>{
+    // Section banner
+    pdfCard(doc,10,startY,277,7.5,2.2);
+    doc.setFillColor(...accent);doc.roundedRect(10,startY,1.6,7.5,0.8,0.8,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(8.2);doc.setTextColor(...accent);
+    doc.text(label.toUpperCase(),14.8,startY+5);
+    const cy=startY+9.8,gap=3.5,cw=(277-gap*2)/3;
+    const rowH=11.6,cardH=12.5+10*rowH;
+
+    items.forEach((grp,ci)=>{
+      const cx=10+ci*(cw+gap);
+      pdfCard(doc,cx,cy,cw,cardH,2.8);
+      doc.setFillColor(...accent);doc.roundedRect(cx,cy,cw,1.1,0.5,0.5,'F');
+      doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(...PDF_C.mu);
+      const tLines=doc.splitTextToSize(pdfTxt(grp.t).toUpperCase(),cw-7).slice(0,2);
+      doc.text(tLines,cx+3.5,cy+5.5);
+      const list=grp.a.slice(0,10);
+      const mx=Math.max(1,...list.map(o=>Math.abs(grp.val(o))));
+      if(!list.length){
+        doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...PDF_C.mu);
+        doc.text('None',cx+cw/2,cy+28,{align:'center'});
+        return;
+      }
+      list.forEach((o,ri)=>{
+        const ry=cy+12.2+ri*rowH;
+        if(ri>0){doc.setDrawColor(...PDF_C.bd);doc.setLineWidth(0.18);doc.line(cx+3.2,ry-1.2,cx+cw-3.2,ry-1.2)}
+        // Rank
+        doc.setFont('helvetica','bold');doc.setFontSize(7.2);doc.setTextColor(...PDF_C.mu);
+        doc.text(String(ri+1),cx+3.5,ry+2.4);
+        // Metric value
+        const valStr=fmt(grp.val(o));
+        doc.setFont('helvetica','bold');doc.setFontSize(7.8);doc.setTextColor(...PDF_C.tx);
+        doc.text(valStr,cx+cw-3.5,ry+2.4,{align:'right'});
+        const vw=doc.getTextWidth(valStr)+2.5;
+        // Name + subtext
+        doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...PDF_C.tx);
+        doc.text(pdfEllip(doc,o.name,cw-13-vw),cx+8.8,ry+2.4);
+        doc.setFont('helvetica','normal');doc.setFontSize(6.3);doc.setTextColor(...PDF_C.mu);
+        doc.text(pdfEllip(doc,grp.sub(o),cw-12.5),cx+8.8,ry+5.6);
+        // Progress bar
+        const bx=cx+8.8,by=ry+7.2,bw=cw-12.3,pct=Math.max(3,Math.min(100,Math.abs(grp.val(o))/mx*100));
+        doc.setFillColor(...PDF_C.flatb);doc.roundedRect(bx,by,bw,1.9,0.9,0.9,'F');
+        doc.setFillColor(...accent);doc.roundedRect(bx,by,bw*pct/100,1.9,0.9,0.9,'F');
+      });
+    });
+  };
+
+  drawGroup('Best performers',all.filter(x=>x.g==='Best'),PDF_C.okt,y);
+  doc.addPage();pdfBg(doc);painted.add(doc.internal.getCurrentPageInfo().pageNumber);
+  drawGroup('Worst performers',all.filter(x=>x.g!=='Best'),PDF_C.bad,18.5);
+}
+
+function buildTabPdf(id,title,v,logo,nowStr){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4',compress:true});
+  const painted=new Set([1]);
+  pdfBg(doc);
+  let y=pdfDrawHeader(doc,logo,title,v.length,nowStr);
+  y=pdfDrawFilters(doc,y);
+  if(id==='ov')pdfBuildOv(doc,v,y,painted);
+  else if(id==='bw')pdfBuildBw(doc,v,y,painted);
+  else pdfBuildTableTab(doc,id,v,y,painted);
+  pdfStampPages(doc,logo,title,v.length,nowStr);
+  return doc;
+}
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function doPdf(which){
-  if(!R.length)return;
-  const root=$('#printRoot');if(!root)return;
+  if(!R.length||PDF_BUSY)return;
+  if(!window.jspdf||!window.jspdf.jsPDF){
+    toast('⚠ PDF engine is still loading or offline. Please check internet connection and retry.',true);
+    return;
+  }
+  PDF_BUSY=true;
   const v=vis(),ids=which==='all'?TABS.map(t=>t[0]):[tab];
   const tabMap=Object.fromEntries(TABS);
   const nowStr=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
-  const activeChips=filterInfo().filter(([,val])=>val&&val!=='All'&&val!=='Any'&&val!=='—');
-  const filterBar=activeChips.length
-    ?`<div class="pr-filters"><b>Filters applied:</b>${activeChips.map(([k,val])=>`<span class="pr-fchip">${esc(k)}: <b>${esc(val)}</b></span>`).join('')}</div>`
-    :`<div class="pr-filters"><b>Scope:</b><span class="pr-fchip">All contractors (no filters applied)</span></div>`;
+  const dateTag=new Date().toLocaleDateString('en-CA');
 
-  toast(which==='all'?'Preparing full PDF report (all 7 tabs)… Choose “Save as PDF”.':'Preparing PDF… Choose “Save as PDF” in the dialog.');
-  await paint();
-
-  let sections='';
-  PRINT_ALL=true;
+  progStart();
+  if(which==='all')toast('Downloading 7 separate PDFs one by one… If prompted, allow multiple downloads.');
   try{
-    sections=ids.map((id,idx)=>{
-      const title=tabMap[id]||id;
-      const body=TAB_RENDER[id](v);
-      const secHead=which==='all'
-        ?`<div class="pr-sec-hd"><div class="pr-sec-l"><img src="logo.png" alt="Royalé Touché" class="pr-sec-logo"><h2 class="pr-sec-title">${idx+1} / ${ids.length} · ${esc(title)}</h2></div><span class="pr-sec-cnt">${fmt(v.length)} of ${fmt(R.length)} contractors</span></div>`
-        :`<div class="pr-sec-hd"><div class="pr-sec-l"><h2 class="pr-sec-title">${esc(title)}</h2></div><span class="pr-sec-cnt">${fmt(v.length)} of ${fmt(R.length)} contractors</span></div>`;
-      return`<section class="pr-sec${idx>0?' pr-brk':''}">${secHead}${body}</section>`;
-    }).join('');
+    const logo=await getPdfLogo();
+    for(let idx=0;idx<ids.length;idx++){
+      const id=ids[idx],title=tabMap[id]||id;
+      const pct=Math.round(((idx+0.3)/ids.length)*100);
+      $('#prog').classList.remove('ind');
+      $('#pfill').style.width=Math.max(8,pct)+'%';
+      $('#pstep').textContent=ids.length>1?`Generating PDF ${idx+1} of ${ids.length} · ${title}…`:`Generating PDF · ${title}…`;
+      await paint();
+
+      const doc=buildTabPdf(id,title,v,logo,nowStr);
+      const slug=title.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
+      const prefix=ids.length>1?String(idx+1).padStart(2,'0')+'_':'';
+      doc.save(`${prefix}Contractor_Dashboard_${slug}_${dateTag}.pdf`);
+
+      $('#pfill').style.width=Math.round(((idx+1)/ids.length)*100)+'%';
+      if(idx<ids.length-1){
+        $('#pstep').textContent=`Downloaded ${idx+1} of ${ids.length} · Preparing next PDF…`;
+        await sleep(700);
+      }
+    }
+    progDone();
+    toast(ids.length>1?`✓ All ${ids.length} PDF files downloaded`:`✓ PDF downloaded (${tabMap[tab]})`);
+  }catch(x){
+    progFail();
+    toast('⚠ PDF export failed: '+(x&&x.message?x.message:x),true);
   }finally{
-    PRINT_ALL=false;
+    PDF_BUSY=false;
   }
-
-  const scopeLbl=which==='all'?`All Tabs Report (${ids.length} Sections)`:(tabMap[tab]||tab);
-  const whoStr=ME?`${ME.name||ME.username} (${ROLE[ME.role]||ME.role})`:'';
-  root.innerHTML=`
-    <div class="pr-hdr">
-      <div class="pr-brand">
-        <img src="logo.png" alt="Royalé Touché" class="pr-logo">
-        <div>
-          <h1 class="pr-title">Contractor Scheme Dashboard</h1>
-          <p class="pr-meta">${esc($('#meta').textContent)}</p>
-        </div>
-      </div>
-      <div class="pr-right">
-        <div class="pr-badge">${esc(scopeLbl)}</div>
-        <div class="pr-sub">Exported ${esc(nowStr)}${whoStr?' · '+esc(whoStr):''}</div>
-        <div class="pr-sub"><b>${fmt(v.length)}</b> of ${fmt(R.length)} contractors shown</div>
-      </div>
-    </div>
-    ${filterBar}
-    ${sections}
-    <div class="pr-foot">
-      <span>Royalé Touché · Contractor Scheme Dashboard</span>
-      <span>Generated ${esc(nowStr)}</span>
-    </div>`;
-
-  // Ensure all logos inside print view are decoded before printing
-  await Promise.all([...root.querySelectorAll('img')].map(img=>{
-    if(img.complete&&img.naturalWidth)return Promise.resolve();
-    return new Promise(res=>{img.onload=img.onerror=res;setTimeout(res,1200)});
-  }));
-
-  const prevTitle=document.title;
-  const slug=which==='all'?'All_tabs':(tabMap[tab]||tab).replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
-  document.title=`Contractor_Dashboard_${slug}_${new Date().toLocaleDateString('en-CA')}`;
-
-  const cleanup=()=>{
-    document.title=prevTitle;
-    root.innerHTML='';
-    window.removeEventListener('afterprint',cleanup);
-  };
-  window.addEventListener('afterprint',cleanup);
-  await paint();
-  window.print();
 }
 
 /* ---- Loading progress bar ---- */
