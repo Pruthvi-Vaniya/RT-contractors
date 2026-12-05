@@ -54,41 +54,6 @@
   color-scheme:light;
   box-sizing:border-box;
 }
-@media(prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0b1120;
-    --card:#111827;
-    --hdr:rgba(17,24,39,.92);
-    --sub:#1e293b;
-    --tx:#f1f5f9;
-    --tx2:#cbd5e1;
-    --mu:#94a3b8;
-    --bd:#1f2a3d;
-    --bdh:#334155;
-    --ac:#2dd4bf;
-    --ach:#14b8a6;
-    --acb:rgba(45,212,191,.13);
-    --ac-ring:rgba(45,212,191,.22);
-    --ok:#34d399;
-    --okb:rgba(16,185,129,.16);
-    --okt:#34d399;
-    --wn:#fbbf24;
-    --wnb:rgba(245,158,11,.16);
-    --wnbd:rgba(251,191,36,.28);
-    --bad:#fb7185;
-    --badb:rgba(244,63,94,.16);
-    --flat:#cbd5e1;
-    --flatb:#1e293b;
-    --sh:0 1px 2px rgba(0,0,0,.25),0 6px 16px rgba(0,0,0,.2);
-    --sh-md:0 10px 28px rgba(0,0,0,.38);
-    --sh-lg:0 18px 44px rgba(0,0,0,.55);
-    color-scheme:dark;
-  }
-  :root:not([data-theme="light"]) .logo,
-  :root:not([data-theme="light"]) .login-logo{
-    filter:brightness(1.85) saturate(1.15) contrast(1.06) drop-shadow(0 0 10px rgba(45,212,191,.18));
-  }
-}
 :root[data-theme="dark"]{
   --bg:#0b1120;
   --card:#111827;
@@ -1265,11 +1230,10 @@ label.chk input{width:17px;height:17px;margin:0;accent-color:var(--ac)}
 </style>
 <script>
 try{
-  var t=localStorage.getItem("rt_theme");
-  if(t)document.documentElement.setAttribute("data-theme",t);
-  var dark=t==="dark"||(!t&&matchMedia("(prefers-color-scheme:dark)").matches);
+  var t=localStorage.getItem("rt_theme")==="dark"?"dark":"light";
+  document.documentElement.setAttribute("data-theme",t);
   var tc=document.getElementById("themeColor");
-  if(tc)tc.setAttribute("content",dark?"#111827":"#ffffff");
+  if(tc)tc.setAttribute("content",t==="dark"?"#111827":"#ffffff");
 }catch(e){}
 </script>
 </head>
@@ -2549,7 +2513,7 @@ async function userAct(a,id){const u=US.users.find(x=>x.id===id);if(!u)return;
 const CAP=500;
 const ICO_MOON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 const ICO_SUN='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-function curTheme(){return document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}
+function curTheme(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'}
 function syncTheme(anim){
   const dark=curTheme()==='dark';
   const b=document.getElementById('thBtn');
@@ -2563,7 +2527,6 @@ function syncTheme(anim){
   if(tc)tc.setAttribute('content',dark?'#111827':'#ffffff');
 }
 function toggleTheme(){const n=curTheme()==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',n);try{localStorage.setItem('rt_theme',n)}catch(e){}syncTheme(true)}
-try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>syncTheme(false))}catch(e){}
 function toggleDd(id){const d=document.getElementById(id),was=d.classList.contains('open');closeDd();if(!was)d.classList.add('open')}
 function closeDd(){document.querySelectorAll('.dd.open').forEach(x=>x.classList.remove('open'))}
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeDd()});
