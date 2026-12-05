@@ -16,6 +16,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="config.js"></script>
 <style>
 :root{
@@ -1349,7 +1350,7 @@ try{
               </button>
               <button id="expPdfAll" onclick="doPdf('all');closeDd()">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h8"/></svg>
-                Export all tabs (7 PDFs)
+                Export all tabs (PDF .zip)
               </button>
             </div>
           </div>
@@ -2265,7 +2266,44 @@ function buildTabPdf(id,title,v,logo,nowStr){
   return doc;
 }
 
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* ---- Pure-JS ZIP fallback (STORE, PKZIP 2.0 + IEEE CRC-32) if JSZip CDN is unavailable ---- */
+const _crcT=(()=>{const t=new Uint32Array(256);for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);t[i]=c>>>0}return t})();
+function _crc32(u8){let c=0xFFFFFFFF;for(let i=0;i<u8.length;i++)c=_crcT[(c^u8[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function mkZipBlob(entries){
+  const enc=new TextEncoder(),now=new Date();
+  const dTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
+  const dDate=(((Math.max(1980,now.getFullYear())-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  const locals=[],centrals=[];let off=0;
+  for(const e of entries){
+    const nb=enc.encode(e.name),data=e.bytes,crc=_crc32(data),sz=data.length;
+    const lh=new ArrayBuffer(30),lv=new DataView(lh);
+    lv.setUint32(0,0x04034B50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(8,0,true);
+    lv.setUint16(10,dTime,true);lv.setUint16(12,dDate,true);lv.setUint32(14,crc,true);
+    lv.setUint32(18,sz,true);lv.setUint32(22,sz,true);lv.setUint16(26,nb.length,true);lv.setUint16(28,0,true);
+    locals.push(lh,nb,data);
+    const ch=new ArrayBuffer(46),cv=new DataView(ch);
+    cv.setUint32(0,0x02014B50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(10,0,true);
+    cv.setUint16(12,dTime,true);cv.setUint16(14,dDate,true);cv.setUint32(16,crc,true);
+    cv.setUint32(20,sz,true);cv.setUint32(24,sz,true);cv.setUint16(28,nb.length,true);
+    cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);
+    cv.setUint32(38,0,true);cv.setUint32(42,off,true);
+    centrals.push(ch,nb);
+    off+=30+nb.length+sz;
+  }
+  const cdLen=centrals.reduce((a,b)=>a+b.byteLength,0);
+  const eocd=new ArrayBuffer(22),ev=new DataView(eocd);
+  ev.setUint32(0,0x06054B50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);
+  ev.setUint16(8,entries.length,true);ev.setUint16(10,entries.length,true);
+  ev.setUint32(12,cdLen,true);ev.setUint32(16,off,true);ev.setUint16(20,0,true);
+  return new Blob([...locals,...centrals,eocd],{type:'application/zip'});
+}
+function saveBlob(blob,filename){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=filename;a.style.display='none';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+
 async function doPdf(which){
   if(!R.length||PDF_BUSY)return;
   if(!window.jspdf||!window.jspdf.jsPDF){
@@ -2279,30 +2317,50 @@ async function doPdf(which){
   const dateTag=new Date().toLocaleDateString('en-CA');
 
   progStart();
-  if(which==='all')toast('Downloading 7 separate PDFs one by one… If prompted, allow multiple downloads.');
   try{
     const logo=await getPdfLogo();
-    for(let idx=0;idx<ids.length;idx++){
-      const id=ids[idx],title=tabMap[id]||id;
-      const pct=Math.round(((idx+0.3)/ids.length)*100);
+    if(which==='all'){
+      const files=[];
+      for(let idx=0;idx<ids.length;idx++){
+        const id=ids[idx],title=tabMap[id]||id;
+        $('#prog').classList.remove('ind');
+        $('#pfill').style.width=Math.max(8,Math.round(((idx+0.3)/ids.length)*86))+'%';
+        $('#pstep').textContent=`Generating PDF ${idx+1} of ${ids.length} · ${title}…`;
+        await paint();
+
+        const doc=buildTabPdf(id,title,v,logo,nowStr);
+        const slug=title.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
+        const fname=`${String(idx+1).padStart(2,'0')}_Contractor_Dashboard_${slug}_${dateTag}.pdf`;
+        files.push({name:fname,bytes:new Uint8Array(doc.output('arraybuffer'))});
+      }
+      $('#pfill').style.width='92%';
+      $('#pstep').textContent=`Packaging all ${files.length} PDFs into a single ZIP file…`;
+      await paint();
+
+      let zipBlob;
+      if(window.JSZip){
+        const zip=new JSZip();
+        files.forEach(f=>zip.file(f.name,f.bytes,{compression:'STORE'}));
+        zipBlob=await zip.generateAsync({type:'blob',compression:'STORE'});
+      }else{
+        zipBlob=mkZipBlob(files);
+      }
+      saveBlob(zipBlob,`Contractor_Dashboard_All_Tabs_PDF_${dateTag}.zip`);
+      progDone();
+      toast(`✓ ZIP downloaded with all ${files.length} PDF files`);
+    }else{
+      const id=ids[0],title=tabMap[id]||id;
       $('#prog').classList.remove('ind');
-      $('#pfill').style.width=Math.max(8,pct)+'%';
-      $('#pstep').textContent=ids.length>1?`Generating PDF ${idx+1} of ${ids.length} · ${title}…`:`Generating PDF · ${title}…`;
+      $('#pfill').style.width='45%';
+      $('#pstep').textContent=`Generating PDF · ${title}…`;
       await paint();
 
       const doc=buildTabPdf(id,title,v,logo,nowStr);
       const slug=title.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
-      const prefix=ids.length>1?String(idx+1).padStart(2,'0')+'_':'';
-      doc.save(`${prefix}Contractor_Dashboard_${slug}_${dateTag}.pdf`);
-
-      $('#pfill').style.width=Math.round(((idx+1)/ids.length)*100)+'%';
-      if(idx<ids.length-1){
-        $('#pstep').textContent=`Downloaded ${idx+1} of ${ids.length} · Preparing next PDF…`;
-        await sleep(700);
-      }
+      doc.save(`Contractor_Dashboard_${slug}_${dateTag}.pdf`);
+      progDone();
+      toast(`✓ PDF downloaded (${title})`);
     }
-    progDone();
-    toast(ids.length>1?`✓ All ${ids.length} PDF files downloaded`:`✓ PDF downloaded (${tabMap[tab]})`);
   }catch(x){
     progFail();
     toast('⚠ PDF export failed: '+(x&&x.message?x.message:x),true);
