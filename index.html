@@ -936,7 +936,10 @@ tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 .view-anim tbody tr:nth-child(8){animation-delay:.14s}
 .view-anim tbody tr:nth-child(9){animation-delay:.16s}
 .view-anim tbody tr:nth-child(10){animation-delay:.18s}
-td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500}
+th.l,td.l{text-align:left}
+th.c,td.c,th.n,td.n{text-align:center}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500}
+td.c .bar,td.n .bar{margin:4px auto 0}
 td small,li small{display:block;color:var(--mu);font-size:11.5px;font-weight:400;margin-top:1.5px}
 small.ok{color:var(--okt)!important;font-weight:600}
 .empty{text-align:center;color:var(--mu);padding:32px}
@@ -1499,7 +1502,7 @@ function filters(){
       <select aria-label="Current status" onchange="F.st=this.value;view()">${st}</select>
       <select aria-label="Prior schemes eligible" onchange="F.prev=this.value;view()">${pv}</select>
       <span class="lbl">Eligible in:</span>
-      ${SC.map((s,i)=>`<span class="chip${F.el.includes(i)?' on':''}" onclick="chip(${i},this)">${s.n.replace(' (current)','')}</span>`).join('')}
+      ${[3,2,1,0].map(i=>`<span class="chip${F.el.includes(i)?' on':''}" onclick="chip(${i},this)">${SC[i].n.replace(' (current)','')}</span>`).join('')}
       <span id="cnt"></span>
     </div>`;
   $('#clr').hidden=!activeF();
@@ -1573,26 +1576,26 @@ function view(animate){
 function srt(id,i){const s=sortS[id]||{i:-1,d:-1};sortS[id]={i,d:s.i===i?-s.d:-1};view()}
 function table(id,cols,rows,def){
   const s=sortS[id]||def,sorted=[...rows].sort((a,b)=>{const x=cols[s.i][2](a),y=cols[s.i][2](b);return(x>y?1:x<y?-1:0)*s.d});
-  return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,CAP).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>${sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
+  return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th class="${c[3]||''}" onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,CAP).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>${sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
 }
 
-const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`,cName=['Contractor',o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase()],cSales=['Sales person',o=>esc(o.sales),o=>o.sales],
+const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`,cName=['Contractor',o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase(),'l'],cSales=['Sales person',o=>esc(o.sales),o=>o.sales,'l'],
 cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],'n'],
 trend=o=>o.dec==null?'—':o.dec<-.1?'<span class="bd up">▲ Up</span>':o.dec>.25?'<span class="bd dn">▼ Down</span>':'<span class="bd flat">▬ Flat</span>',
 bar=(p,c='var(--ac)')=>`<i class="bar"><b style="width:${Math.max(2,Math.min(100,p))}%;background:${c}"></b></i>`;
 
 function vCmp(v){
-  const cols=[cName,cSales,cS(0),cS(1),cS(2),cS(3),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Current',badge,o=>o.v.cur,'n'],['Pace trend',trend,o=>o.dec==null?9:o.dec],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
-  return`<p class="sum">Eligible per scheme (filtered): ${SC.map((s,i)=>`<b>${v.filter(o=>o.el[i]).length}</b> in ${s.n}`).join(' · ')}. “Pace trend” compares current sheets/month with the best earlier monthly pace. Click a row for full details.</p>`+table('cmp',cols,v,{i:7,d:-1});
+  const cols=[cName,cSales,cS(3),cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Current',badge,o=>o.v.cur,'n'],['Pace trend',trend,o=>o.dec==null?9:o.dec,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+  return`<p class="sum">Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`<b>${v.filter(o=>o.el[i]).length}</b> in ${SC[i].n}`).join(' · ')}. “Pace trend” compares current sheets/month with the best earlier monthly pace. Click a row for full details.</p>`+table('cmp',cols,v,{i:7,d:-1});
 }
-const leftCols=[cName,cSales,['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(0),cS(1),cS(2),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+const leftCols=[cName,cSales,['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
 function vLeft(v){const r=v.filter(o=>!o.ce);return`<p class="sum"><b>${r.length}</b> contractors have not reached 300 sheets in the current scheme (<b>${r.filter(o=>o.v.cur==0).length}</b> with zero sheets, <b>${r.filter(o=>o.v.cur>0).length}</b> started but below 300).</p>`+table('left',leftCols,r,{i:2,d:-1})}
 function vLp(v){const r=v.filter(o=>!o.ce&&o.pe>=1);return`<p class="sum"><b>${r.length}</b> contractors were eligible in one or more earlier schemes but have not qualified in the current one — <b>${r.filter(o=>o.pe==3).length}</b> eligible in all 3, <b>${r.filter(o=>o.pe==2).length}</b> in 2, <b>${r.filter(o=>o.pe==1).length}</b> in 1.</p>`+table('lp',leftCols,r,{i:7,d:-1})}
 function vLa(v){const r=v.filter(o=>!o.ce&&o.pe==3);if(r.length)return`<p class="sum"><b>${r.length}</b> contractors qualified in all 3 earlier schemes but not the current one.</p>`+table('la',leftCols,r,{i:9,d:-1});
   const n=v.filter(o=>!o.ce&&o.pe==2);return`<div class="note">No contractor in the current filter qualified in all 3 earlier schemes and is still short in the current scheme. Closest group below: eligible in <b>2 of 3</b> earlier schemes.</div>`+table('la2',leftCols,n,{i:9,d:-1})}
 const priorSum=o=>o.v.t24+o.v.h1+o.v.h2,nSold=o=>[0,1,2].filter(i=>o.v[SC[i].k]>0).length,nearGap=o=>Math.min(...[0,1,2].filter(i=>o.v[SC[i].k]>0).map(i=>SC[i].tiers[0][0]-o.v[SC[i].k]));
 function vZq(v){const r=v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0);
-  const cols=[cName,cSales,['Current',()=>'0',()=>0,'n'],cS(0),cS(1),cS(2),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (sheets short of 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+  const cols=[cName,cSales,['Current',()=>'0',()=>0,'n'],cS(2),cS(1),cS(0),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (sheets short of 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
   return`<p class="sum"><b>${r.length}</b> contractors have <b>0 sheets in the current scheme</b>, sold in one or more earlier schemes (<b>${fmt(r.reduce((a,o)=>a+priorSum(o),0))}</b> sheets in total) but <b>never qualified</b> in any scheme. Sorted by total earlier sheets; “closest miss” shows how near they came to a first reward.</p>`+table('zq',cols,r,{i:7,d:-1})}
 
 function rank(t,a,val,sub,col,n=10){
@@ -1612,7 +1615,7 @@ function vBw(v){const d=bwData(v),card=x=>rank(x.t,x.a,x.val,x.sub,x.g==='Best'?
 
 function vOv(v){
   const n=v.length||1,ach=v.filter(o=>o.ce).length,p3=v.filter(o=>o.el[2]),ret=p3.length?Math.round(p3.filter(o=>o.ce).length/p3.length*100):0,cs=v.reduce((a,o)=>a+o.v.cur,0);
-  const sch=SC.map((s,i)=>({s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)})),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
+  const sch=[3,2,1,0].map(i=>{const s=SC[i];return{s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)}}),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
   const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
   const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
   dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
@@ -1626,12 +1629,12 @@ function vOv(v){
   </div>
   <div class="g2">
     <div class="card"><h3>Scheme-by-scheme comparison</h3>
-      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="min-width:0"><thead><tr><th>Scheme</th><th style="text-align:right">Active</th><th style="text-align:right">Eligible</th><th style="text-align:right">Sheets</th><th>Sheets / mo</th></tr></thead>
-      <tbody>${sch.map(x=>`<tr style="cursor:default"><td><b>${x.s.n}</b></td><td class="n">${x.p}</td><td class="n">${x.e}</td><td class="n">${fmt(x.t)}</td><td>${fmt(Math.round(x.t/x.s.m))}${bar(x.t/x.s.m/mxT*100)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="lbl" style="margin:10px 0 0">Schemes run for different lengths (3 / 6 / 9 / ${MO.toFixed(1)} months), so sheets per month is the fair comparison. “Active” = at least 1 sheet.</p>
+      <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="min-width:0"><thead><tr><th class="c">Scheme</th><th class="c">Active</th><th class="c">Eligible</th><th class="c">Sheets</th><th class="c">Sheets / mo</th></tr></thead>
+      <tbody>${sch.map(x=>`<tr style="cursor:default"><td class="c"><b>${x.s.n}</b></td><td class="n">${x.p}</td><td class="n">${x.e}</td><td class="n">${fmt(x.t)}</td><td class="c">${fmt(Math.round(x.t/x.s.m))}${bar(x.t/x.s.m/mxT*100)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="lbl" style="margin:10px 0 0">Schemes run for different lengths (${MO.toFixed(1)} / 9 / 6 / 3 months), so sheets per month is the fair comparison. “Active” = at least 1 sheet.</p>
     </div>
     <div class="card"><h3>Reward tier funnel (contractors reaching each tier)</h3>
-      ${SC.map(s=>`<div style="margin-bottom:10px"><b style="font-family:var(--font-disp);font-size:12.5px;color:var(--tx)">${s.n}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map(t=>`<span class="bd flat">${t[1]} (${t[0]}+): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>o.v[s.k]>=t[0]).length}</b></span>`).join('')}</div></div>`).join('')}
+      ${[3,2,1,0].map(i=>{const s=SC[i];return`<div style="margin-bottom:10px"><b style="font-family:var(--font-disp);font-size:12.5px;color:var(--tx)">${s.n}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map(t=>`<span class="bd flat">${t[1]} (${t[0]}+): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>o.v[s.k]>=t[0]).length}</b></span>`).join('')}</div></div>`}).join('')}
     </div>
   </div>
   <div class="g2">
@@ -1645,8 +1648,8 @@ function vOv(v){
       </ul>
     </div>
     <div class="card allow-split"><h3>Sales-person performance (current scheme)</h3>
-      <div class="sp-scroll"><table style="min-width:0"><thead><tr><th>Sales person</th><th style="text-align:right">Contractors</th><th style="text-align:right">Sheets</th><th style="text-align:right">Qualified</th><th style="text-align:right">Left</th></tr></thead>
-      <tbody>${Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>`<tr style="cursor:default"><td><b>${esc(x.n)}</b></td><td class="n">${x.c}</td><td class="n">${fmt(x.cur)}</td><td class="n" style="color:var(--okt);font-weight:600">${x.ach}</td><td class="n">${x.left}</td></tr>`).join('')}</tbody></table></div>
+      <div class="sp-scroll"><table style="min-width:0"><thead><tr><th class="l">Sales person</th><th class="c">Contractors</th><th class="c">Sheets</th><th class="c">Qualified</th><th class="c">Left</th></tr></thead>
+      <tbody>${Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>`<tr style="cursor:default"><td class="l"><b>${esc(x.n)}</b></td><td class="n">${x.c}</td><td class="n">${fmt(x.cur)}</td><td class="n" style="color:var(--okt);font-weight:600">${x.ach}</td><td class="n">${x.left}</td></tr>`).join('')}</tbody></table></div>
     </div>
   </div>`;
 }
@@ -1658,9 +1661,9 @@ function det(i){
   $('#mbody').innerHTML=`<button class="x" onclick="closeModal()">×</button>
     <h2 style="margin:0 0 6px;font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${esc(o.name)} ${badge(o)}</h2>
     <p class="sum">${o.num} · Sales: <b>${esc(o.sales)}</b> · BM: <b>${esc(o.bm)}</b> · ${esc(o.city)} · Total sheets <b>${fmt(o.tot)}</b> · Last 7 days <b>${o.l7}</b> · Current pace <b>${o.cm.toFixed(1)}/mo</b> (earlier best ${o.peak.toFixed(1)}/mo)</p>
-    <div class="grid">${SC.map((s,i)=>`<div class="sc"><small class="lbl">${s.n}</small><div style="margin:4px 0"><b>${fmt(o.v[s.k])}</b> <span class="bd ${o.el[i]?'Achieved':'No'}" style="margin-left:4px">${o.el[i]?'Eligible':'Not eligible'}</span></div><div style="font-size:12.5px">Reward: <b>${tN(s,o.v[s.k])}</b></div><small class="lbl">${nx(s,o.v[s.k])}</small></div>`).join('')}</div>
+    <div class="grid">${[3,2,1,0].map(i=>{const s=SC[i];return`<div class="sc"><small class="lbl">${s.n}</small><div style="margin:4px 0"><b>${fmt(o.v[s.k])}</b> <span class="bd ${o.el[i]?'Achieved':'No'}" style="margin-left:4px">${o.el[i]?'Eligible':'Not eligible'}</span></div><div style="font-size:12.5px">Reward: <b>${tN(s,o.v[s.k])}</b></div><small class="lbl">${nx(s,o.v[s.k])}</small></div>`}).join('')}</div>
     <h3>Manual credit / scan-issue history (${o.raw.length})</h3>
-    ${o.raw.length?`<div class="tw"><table style="min-width:600px"><thead><tr><th>Sheet</th><th>Date</th><th style="text-align:right">Sheets</th><th style="text-align:right">Points</th><th>Remark</th><th>Handled by</th></tr></thead><tbody>${o.raw.map(r=>`<tr style="cursor:default"><td>${esc(r.sh)}</td><td>${dt(r.d)}</td><td class="n">${r.s}</td><td class="n">${esc(r.p)}</td><td class="trunc">${esc(r.rm)}</td><td>${esc(r.g)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="lbl">No manual credit records matched this phone number.</p>'}`;
+    ${o.raw.length?`<div class="tw"><table style="min-width:600px"><thead><tr><th class="c">Sheet</th><th class="c">Date</th><th class="c">Sheets</th><th class="c">Points</th><th class="c">Remark</th><th class="c">Handled by</th></tr></thead><tbody>${o.raw.map(r=>`<tr style="cursor:default"><td class="c">${esc(r.sh)}</td><td class="c">${dt(r.d)}</td><td class="n">${r.s}</td><td class="n">${esc(r.p)}</td><td class="c trunc">${esc(r.rm)}</td><td class="c">${esc(r.g)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="lbl">No manual credit records matched this phone number.</p>'}`;
   openModal();
 }
 
@@ -1691,15 +1694,15 @@ const rewardTxt=(i,o)=>o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible';
 const base=o=>({Contractor:o.name,Number:o.num,State:o.state,City:o.city,'Sales person':o.sales,BM:o.bm});
 const schCols=(o,idx)=>{const r={};idx.forEach(i=>{r[SC[i].n+' – sheets']=o.v[SC[i].k];r[SC[i].n+' – reward']=rewardTxt(i,o)});return r};
 const trendTxt=o=>o.dec==null?'—':o.dec<-.1?'Up':o.dec>.25?'Down':'Flat';
-const leftRow=o=>({...base(o),'Current sheets':o.v.cur,'Short of 300':o.gap,...schCols(o,[0,1,2]),'Prior schemes eligible':o.pe+'/3','Latest earlier reward':o.last,Total:o.tot});
+const leftRow=o=>({...base(o),'Current sheets':o.v.cur,'Short of 300':o.gap,...schCols(o,[2,1,0]),'Prior schemes eligible':o.pe+'/3','Latest earlier reward':o.last,Total:o.tot});
 const EXP={
-  cmp:{name:'1 Scheme comparison',rows:v=>[...v].sort((a,b)=>b.v.cur-a.v.cur).map(o=>({...base(o),...schCols(o,[0,1,2,3]),'Prior schemes eligible':o.pe+'/3','Current status':o.st,'Pace trend':trendTxt(o),'Pace now (sheets/month)':+o.cm.toFixed(1),'Best earlier pace (sheets/month)':+o.peak.toFixed(1),Total:o.tot}))},
+  cmp:{name:'1 Scheme comparison',rows:v=>[...v].sort((a,b)=>b.v.cur-a.v.cur).map(o=>({...base(o),...schCols(o,[3,2,1,0]),'Prior schemes eligible':o.pe+'/3','Current status':o.st,'Pace trend':trendTxt(o),'Pace now (sheets/month)':+o.cm.toFixed(1),'Best earlier pace (sheets/month)':+o.peak.toFixed(1),Total:o.tot}))},
   left:{name:'2 Left current scheme',rows:v=>v.filter(o=>!o.ce).sort((a,b)=>b.v.cur-a.v.cur).map(leftRow)},
   lp:{name:'3 Left, eligible earlier',rows:v=>v.filter(o=>!o.ce&&o.pe>=1).sort((a,b)=>b.pe-a.pe||b.v.cur-a.v.cur).map(leftRow)},
   la:{name:'4 Left, elig. in all earlier',rows:v=>{let r=v.filter(o=>!o.ce&&o.pe==3),g='Eligible in all 3 earlier schemes';
     if(!r.length){r=v.filter(o=>!o.ce&&o.pe==2);g='Closest group: eligible in 2 of 3 earlier (none qualified in all 3)'}
     return r.sort((a,b)=>b.tot-a.tot).map(o=>({Group:g,...leftRow(o)}))}},
-  zq:{name:'8 Zero now, never qualified',rows:v=>v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0).sort((a,b)=>priorSum(b)-priorSum(a)).map(o=>({...base(o),'Current sheets':0,...schCols(o,[0,1,2]),'Schemes with sales':nSold(o),'Total earlier sheets':priorSum(o),'Closest miss (sheets short of 1st tier)':nearGap(o),Total:o.tot}))},
+  zq:{name:'8 Zero now, never qualified',rows:v=>v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0).sort((a,b)=>priorSum(b)-priorSum(a)).map(o=>({...base(o),'Current sheets':0,...schCols(o,[2,1,0]),'Schemes with sales':nSold(o),'Total earlier sheets':priorSum(o),'Closest miss (sheets short of 1st tier)':nearGap(o),Total:o.tot}))},
   bw:{name:'Best & worst',rows:v=>bwData(v).flatMap(x=>x.a.slice(0,BWN).map((o,i)=>({Group:x.g,Category:x.t,Rank:i+1,...base(o),Metric:x.u,Value:x.val(o),Detail:x.sub(o)})))}
 };
 const EXPTABS=['cmp','left','lp','la','zq','bw'];
@@ -1912,7 +1915,7 @@ function pdfStampPages(doc,logo,tabTitle,vLen,nowStr){
 /* ---- Tab 1 PDF: Overview & insights ---- */
 function pdfBuildOv(doc,v,y,painted){
   const n=v.length||1,ach=v.filter(o=>o.ce).length,p3=v.filter(o=>o.el[2]),ret=p3.length?Math.round(p3.filter(o=>o.ce).length/p3.length*100):0,cs=v.reduce((a,o)=>a+o.v.cur,0);
-  const sch=SC.map((s,i)=>({s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)})),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
+  const sch=[3,2,1,0].map(i=>{const s=SC[i];return{s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)}}),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
   const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
   const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
     dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
@@ -1943,7 +1946,7 @@ function pdfBuildOv(doc,v,y,painted){
   const cw=136.5,rx=10+cw+4;
   // Pre-measure Reward Tier Funnel height
   doc.setFontSize(6.6);
-  const funnelLayout=SC.map(s=>{
+  const funnelLayout=[3,2,1,0].map(i=>{const s=SC[i];
     const pills=[];let px=0,prow=0;
     s.tiers.forEach(t=>{
       const cnt=v.filter(o=>o.v[s.k]>=t[0]).length;
@@ -1968,30 +1971,30 @@ function pdfBuildOv(doc,v,y,painted){
   doc.setFillColor(...PDF_C.sub);doc.rect(13.5,hy,cw-7,6,'F');
   doc.setDrawColor(...PDF_C.bd);doc.setLineWidth(0.2);doc.line(13.5,hy+6,10+cw-3.5,hy+6);
   doc.setFont('helvetica','bold');doc.setFontSize(6.6);doc.setTextColor(...PDF_C.mu);
-  doc.text('SCHEME',15.5,hy+4.1);
-  doc.text('ACTIVE',67,hy+4.1,{align:'right'});
-  doc.text('ELIGIBLE',83,hy+4.1,{align:'right'});
-  doc.text('SHEETS',103,hy+4.1,{align:'right'});
-  doc.text('SHEETS / MO',107.5,hy+4.1);
+  doc.text('SCHEME',33.5,hy+4.1,{align:'center'});
+  doc.text('ACTIVE',61.5,hy+4.1,{align:'center'});
+  doc.text('ELIGIBLE',77.5,hy+4.1,{align:'center'});
+  doc.text('SHEETS',96.5,hy+4.1,{align:'center'});
+  doc.text('SHEETS / MO',124.5,hy+4.1,{align:'center'});
   sch.forEach((x,i)=>{
     const ry=hy+6+i*10.2;
     if(i>0){doc.setDrawColor(...PDF_C.bd);doc.line(13.5,ry,10+cw-3.5,ry)}
-    doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...PDF_C.tx);
-    doc.text(pdfEllip(doc,x.s.n,37),15.5,ry+6.0);
+    doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(...PDF_C.tx);
+    doc.text(pdfEllip(doc,x.s.n,37),33.5,ry+6.0,{align:'center'});
     doc.setFont('helvetica','normal');doc.setTextColor(...PDF_C.tx2);
-    doc.text(fmt(x.p),67,ry+6.0,{align:'right'});
-    doc.text(fmt(x.e),83,ry+6.0,{align:'right'});
-    doc.text(fmt(x.t),103,ry+6.0,{align:'right'});
+    doc.text(fmt(x.p),61.5,ry+6.0,{align:'center'});
+    doc.text(fmt(x.e),77.5,ry+6.0,{align:'center'});
+    doc.text(fmt(x.t),96.5,ry+6.0,{align:'center'});
     const spm=Math.round(x.t/x.s.m),pct=Math.max(2,Math.min(100,x.t/x.s.m/mxT*100));
     doc.setFont('helvetica','bold');doc.setTextColor(...PDF_C.tx);
-    doc.text(fmt(spm),107.5,ry+4.5);
+    doc.text(fmt(spm),124.5,ry+4.5,{align:'center'});
     // Progress bar
-    const bx=107.5,by=ry+6.2,bw=cw-101.5;
+    const bx=108.5,by=ry+6.2,bw=32;
     doc.setFillColor(...PDF_C.flatb);doc.roundedRect(bx,by,bw,2.1,1,1,'F');
     doc.setFillColor(...PDF_C.ac);doc.roundedRect(bx,by,Math.max(2,bw*pct/100),2.1,1,1,'F');
   });
   doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.setTextColor(...PDF_C.mu);
-  const footNote=doc.splitTextToSize(`Schemes run for different lengths (3 / 6 / 9 / ${MO.toFixed(1)} months), so sheets per month is the fair comparison. "Active" = at least 1 sheet.`,cw-8);
+  const footNote=doc.splitTextToSize(`Schemes run for different lengths (${MO.toFixed(1)} / 9 / 6 / 3 months), so sheets per month is the fair comparison. "Active" = at least 1 sheet.`,cw-8);
   doc.text(footNote,14,hy+6+4*10.2+4.2);
 
   // Right card: Reward tier funnel
@@ -2053,17 +2056,17 @@ function pdfBuildOv(doc,v,y,painted){
   doc.autoTable({
     startY:y,
     margin:{top:18.5,bottom:12,left:10,right:10},
-    head:[['SALES PERSON','CONTRACTORS','SHEETS','QUALIFIED','LEFT']],
+    head:[[{content:'SALES PERSON',styles:{halign:'left'}},{content:'CONTRACTORS',styles:{halign:'center'}},{content:'SHEETS',styles:{halign:'center'}},{content:'QUALIFIED',styles:{halign:'center'}},{content:'LEFT',styles:{halign:'center'}}]],
     body:spRows.length?spRows:[['No data','-','-','-','-']],
     theme:'grid',
     styles:{font:'helvetica',fontSize:8,cellPadding:{top:2.4,right:3.5,bottom:2.4,left:3.5},textColor:PDF_C.tx,fillColor:PDF_C.card,lineColor:PDF_C.bd,lineWidth:0.2},
     headStyles:{fillColor:PDF_C.sub,textColor:PDF_C.mu,fontStyle:'bold',fontSize:7.2},
     columnStyles:{
-      0:{cellWidth:117,fontStyle:'bold'},
-      1:{cellWidth:40,halign:'right'},
-      2:{cellWidth:40,halign:'right'},
-      3:{cellWidth:40,halign:'right',textColor:PDF_C.okt,fontStyle:'bold'},
-      4:{cellWidth:40,halign:'right'}
+      0:{cellWidth:117,fontStyle:'bold',halign:'left'},
+      1:{cellWidth:40,halign:'center'},
+      2:{cellWidth:40,halign:'center'},
+      3:{cellWidth:40,halign:'center',textColor:PDF_C.okt,fontStyle:'bold'},
+      4:{cellWidth:40,halign:'center'}
     },
     willDrawPage:()=>{const pn=doc.internal.getCurrentPageInfo().pageNumber;if(!painted.has(pn)){pdfBg(doc);painted.add(pn)}}
   });
@@ -2072,19 +2075,19 @@ function pdfBuildOv(doc,v,y,painted){
 /* ---- Tabs 2-6 PDF: Full Data Tables (exact website columns, 2-line cells & colored badges) ---- */
 function pdfBuildTableTab(doc,id,v,y,painted){
   let rows=v,sumTxt='',isWarn=false,sortKey=id,defSort,cols;
-  const sCol=(i,w)=>({h:pdfTxt(SC[i].n),w,type:'sch',si:i,sort:o=>o.v[SC[i].k]});
+  const sCol=(i,w)=>({h:pdfTxt(SC[i].n),w,type:'sch',si:i,align:'center',sort:o=>o.v[SC[i].k]});
 
   if(id==='cmp'){
-    sumTxt=`Eligible per scheme (filtered): ${SC.map((s,i)=>`${v.filter(o=>o.el[i]).length} in ${s.n}`).join(' · ')}. "Pace trend" compares current sheets/month with the best earlier monthly pace.`;
+    sumTxt=`Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`${v.filter(o=>o.el[i]).length} in ${SC[i].n}`).join(' · ')}. "Pace trend" compares current sheets/month with the best earlier monthly pace.`;
     defSort={i:7,d:-1};
     cols=[
-      {h:'CONTRACTOR',w:46,type:'con',sort:o=>o.name.toLowerCase()},
-      {h:'SALES PERSON',w:28,val:o=>o.sales,sort:o=>o.sales},
-      sCol(0,25),sCol(1,26),sCol(2,28),sCol(3,31),
-      {h:'PRIOR ELIG.',w:17,align:'right',val:o=>o.pe+'/3',sort:o=>o.pe},
-      {h:'CURRENT',w:24,type:'st',sort:o=>o.v.cur},
-      {h:'PACE TREND',w:24,type:'tr',sort:o=>o.dec==null?9:o.dec},
-      {h:'TOTAL',w:28,align:'right',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
+      {h:'CONTRACTOR',w:46,type:'con',align:'left',sort:o=>o.name.toLowerCase()},
+      {h:'SALES PERSON',w:28,align:'left',val:o=>o.sales,sort:o=>o.sales},
+      sCol(3,31),sCol(2,28),sCol(1,26),sCol(0,25),
+      {h:'PRIOR ELIG.',w:17,align:'center',val:o=>o.pe+'/3',sort:o=>o.pe},
+      {h:'CURRENT',w:24,type:'st',align:'center',sort:o=>o.v.cur},
+      {h:'PACE TREND',w:24,type:'tr',align:'center',sort:o=>o.dec==null?9:o.dec},
+      {h:'TOTAL',w:28,align:'center',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
     ];
   }else if(id==='left'||id==='lp'||id==='la'){
     if(id==='left'){
@@ -2102,27 +2105,27 @@ function pdfBuildTableTab(doc,id,v,y,painted){
       }
     }
     cols=[
-      {h:'CONTRACTOR',w:44,type:'con',sort:o=>o.name.toLowerCase()},
-      {h:'SALES PERSON',w:28,val:o=>o.sales,sort:o=>o.sales},
-      {h:'CURRENT',w:18,align:'right',val:o=>fmt(o.v.cur),sort:o=>o.v.cur},
-      {h:'SHORT OF 300',w:21,align:'right',val:o=>fmt(o.gap),sort:o=>o.gap},
-      sCol(0,24),sCol(1,25),sCol(2,28),
-      {h:'PRIOR ELIG.',w:17,align:'right',val:o=>o.pe+'/3',sort:o=>o.pe},
-      {h:'LATEST EARLIER REWARD',w:48,val:o=>o.last,sort:o=>o.last},
-      {h:'TOTAL',w:24,align:'right',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
+      {h:'CONTRACTOR',w:44,type:'con',align:'left',sort:o=>o.name.toLowerCase()},
+      {h:'SALES PERSON',w:28,align:'left',val:o=>o.sales,sort:o=>o.sales},
+      {h:'CURRENT',w:18,align:'center',val:o=>fmt(o.v.cur),sort:o=>o.v.cur},
+      {h:'SHORT OF 300',w:21,align:'center',val:o=>fmt(o.gap),sort:o=>o.gap},
+      sCol(2,28),sCol(1,25),sCol(0,24),
+      {h:'PRIOR ELIG.',w:17,align:'center',val:o=>o.pe+'/3',sort:o=>o.pe},
+      {h:'LATEST EARLIER REWARD',w:48,align:'center',val:o=>o.last,sort:o=>o.last},
+      {h:'TOTAL',w:24,align:'center',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
     ];
   }else if(id==='zq'){
     rows=v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0);defSort={i:7,d:-1};
     sumTxt=`${rows.length} contractors have 0 sheets in the current scheme, sold in one or more earlier schemes (${fmt(rows.reduce((a,o)=>a+priorSum(o),0))} sheets in total) but never qualified in any scheme.`;
     cols=[
-      {h:'CONTRACTOR',w:46,type:'con',sort:o=>o.name.toLowerCase()},
-      {h:'SALES PERSON',w:30,val:o=>o.sales,sort:o=>o.sales},
-      {h:'CURRENT',w:16,align:'right',val:()=>'0',sort:()=>0},
-      sCol(0,26),sCol(1,26),sCol(2,28),
-      {h:'SCHEMES W/ SALES',w:24,align:'right',val:o=>nSold(o)+'/3',sort:nSold},
-      {h:'EARLIER SHEETS',w:26,align:'right',val:o=>fmt(priorSum(o)),sort:priorSum},
-      {h:'CLOSEST MISS',w:29,align:'right',val:o=>fmt(nearGap(o)),sort:nearGap},
-      {h:'TOTAL',w:26,align:'right',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
+      {h:'CONTRACTOR',w:46,type:'con',align:'left',sort:o=>o.name.toLowerCase()},
+      {h:'SALES PERSON',w:30,align:'left',val:o=>o.sales,sort:o=>o.sales},
+      {h:'CURRENT',w:16,align:'center',val:()=>'0',sort:()=>0},
+      sCol(2,28),sCol(1,26),sCol(0,26),
+      {h:'SCHEMES W/ SALES',w:24,align:'center',val:o=>nSold(o)+'/3',sort:nSold},
+      {h:'EARLIER SHEETS',w:26,align:'center',val:o=>fmt(priorSum(o)),sort:priorSum},
+      {h:'CLOSEST MISS',w:29,align:'center',val:o=>fmt(nearGap(o)),sort:nearGap},
+      {h:'TOTAL',w:26,align:'center',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
     ];
   }
 
@@ -2149,14 +2152,14 @@ function pdfBuildTableTab(doc,id,v,y,painted){
 
   const colStyles={};
   cols.forEach((c,i)=>{
-    colStyles[i]={cellWidth:c.w,halign:c.align||(c.type==='sch'?'right':(c.type==='st'||c.type==='tr')?'center':'left')};
+    colStyles[i]={cellWidth:c.w,halign:c.align||'center'};
     if(c.bold)colStyles[i].fontStyle='bold';
   });
 
   doc.autoTable({
     startY:y,
     margin:{top:18.5,bottom:12,left:10,right:10},
-    head:[cols.map(c=>c.h)],
+    head:[cols.map(c=>({content:c.h,styles:{halign:c.align||'center'}}))],
     body:body.length?body:[[{content:'No contractors match the current filters',colSpan:cols.length,styles:{halign:'center',textColor:PDF_C.mu,cellPadding:8}}]],
     theme:'grid',
     styles:{font:'helvetica',fontSize:7.4,minCellHeight:9.8,valign:'middle',cellPadding:{top:1.8,right:2.4,bottom:1.8,left:2.4},textColor:PDF_C.tx,fillColor:PDF_C.card,lineColor:PDF_C.bd,lineWidth:0.2},
@@ -2177,10 +2180,10 @@ function pdfBuildTableTab(doc,id,v,y,painted){
         doc.text(raw._con.p,x+2.2,midY+2.9);
       }else if(raw._sch){
         doc.setFont('helvetica','bold');doc.setFontSize(7.6);doc.setTextColor(...PDF_C.tx);
-        doc.text(raw._sch.v,x+cw-2.2,midY-0.7,{align:'right'});
+        doc.text(raw._sch.v,x+cw/2,midY-0.7,{align:'center'});
         doc.setFont('helvetica',raw._sch.ok?'bold':'normal');doc.setFontSize(6.3);
         doc.setTextColor(...(raw._sch.ok?PDF_C.okt:PDF_C.mu));
-        doc.text(pdfEllip(doc,raw._sch.r,cw-4.2),x+cw-2.2,midY+2.9,{align:'right'});
+        doc.text(pdfEllip(doc,raw._sch.r,cw-3.6),x+cw/2,midY+2.9,{align:'center'});
       }else if(raw._st){
         const bg=raw._st==='Achieved'?PDF_C.okb:raw._st==='Below 300'?PDF_C.wnb:PDF_C.badb;
         const fg=raw._st==='Achieved'?PDF_C.okt:raw._st==='Below 300'?PDF_C.wn:PDF_C.bad;
@@ -2515,10 +2518,10 @@ function renderUsers(){
     <td>${!u.active?'<span class="bd flat">Switched off</span>':u.locked?'<span class="bd No">Locked</span>':'<span class="bd Achieved">Active</span>'}${u.mustChange?'<small>must set own password</small>':''}</td>
     <td>${fdt(u.lastLogin)}</td>
     <td>${u.role==='admin'?'<small>—</small>':`<div class="ua"><button class="btn alt" onclick="userAct('edit',${+u.id})">Edit</button>${u.locked?`<button class="btn alt" onclick="userAct('unlock',${+u.id})">Unlock</button>`:''}<button class="btn alt" onclick="userAct('toggle',${+u.id})">${u.active?'Switch off':'Switch on'}</button><button class="btn alt del" onclick="userAct('delete',${+u.id})">Delete</button></div>`}</td></tr>`).join('');
-  const ups=(US.ups||[]).map(u=>`<tr style="cursor:default"><td>${fdt(u.uploaded_at)}</td><td>${esc(u.username)}</td><td>${esc(u.filename)}</td><td class="n">${u.contractors}</td><td class="n">${u.credits}</td></tr>`).join('');
+  const ups=(US.ups||[]).map(u=>`<tr style="cursor:default"><td class="c">${fdt(u.uploaded_at)}</td><td class="c">${esc(u.username)}</td><td class="c">${esc(u.filename)}</td><td class="n">${u.contractors}</td><td class="n">${u.credits}</td></tr>`).join('');
   $('#mbody').innerHTML=`<button class="x" onclick="closeModal()">×</button><h2 style="margin:0 0 12px;font-size:19px">Users</h2>${form}
     <div class="tw"><table style="min-width:720px"><thead><tr><th>User</th><th>Role</th><th>Can see</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <h3 style="margin-top:18px">Recent database updates</h3>${ups?`<div class="tw"><table style="min-width:520px"><thead><tr><th>When</th><th>By</th><th>File</th><th style="text-align:right">Contractors</th><th style="text-align:right">Credits</th></tr></thead><tbody>${ups}</tbody></table></div>`:'<p class="lbl">No uploads yet.</p>'}`;
+    <h3 style="margin-top:18px">Recent database updates</h3>${ups?`<div class="tw"><table style="min-width:520px"><thead><tr><th class="c">When</th><th class="c">By</th><th class="c">File</th><th class="c">Contractors</th><th class="c">Credits</th></tr></thead><tbody>${ups}</tbody></table></div>`:'<p class="lbl">No uploads yet.</p>'}`;
   roleChg()}
 function roleChg(){const r=$('#ur');if($('#ubm'))$('#ubm').hidden=r.value!=='manager'}
 function genPw(){const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',u=crypto.getRandomValues(new Uint32Array(12));$('#up').value=[...u].map(x=>a[x%a.length]).join('')}
