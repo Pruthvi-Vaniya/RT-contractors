@@ -487,6 +487,10 @@ header{
   white-space:normal;
   max-width:220px;
 }
+.dd-sep{height:1px;background:var(--bd);margin:5px 6px}
+.dd-pop button svg{color:var(--mu);flex-shrink:0;transition:color .14s ease}
+.dd-pop button:hover svg{color:var(--ac)}
+.sp-scroll{overflow-x:auto;max-height:340px;-webkit-overflow-scrolling:touch}
 
 /* Primary & Secondary Buttons (with subtle hover sheen) */
 .btn{
@@ -602,6 +606,7 @@ main{
   transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease,transform .18s var(--ease-spring);
 }
 .filters select{
+  max-width:235px;
   padding-right:26px;
   font-weight:500;
   cursor:pointer;
@@ -616,7 +621,7 @@ main{
   box-shadow:0 0 0 3.5px var(--acb);
   transform:translateY(-.5px);
 }
-.filters input[type=number]{width:106px;font-variant-numeric:tabular-nums}
+.filters input[type=number]{width:122px;font-variant-numeric:tabular-nums}
 .filters .search-inp{width:195px;max-width:220px}
 
 .chip{
@@ -1249,6 +1254,210 @@ label.chk input{width:17px;height:17px;margin:0;accent-color:var(--ac)}
 @media(max-width:860px),(pointer:coarse){
   .filters input,.filters select,.ms .pop input[type=search],form label input,form label select{font-size:16px}
 }
+
+/* ---- PDF / Print Export Layout (Exact Website Theme, Logo & Background Graphics) ---- */
+#printRoot{display:none}
+@page{size:A4 landscape;margin:9mm 10mm}
+@media print{
+  *{
+    -webkit-print-color-adjust:exact!important;
+    print-color-adjust:exact!important;
+    color-adjust:exact!important;
+    animation:none!important;
+    transition:none!important;
+  }
+  html,body{
+    background:var(--bg)!important;
+    color:var(--tx)!important;
+    padding:0!important;
+    margin:0!important;
+    font-size:11.5px!important;
+    line-height:1.4!important;
+  }
+  header,main,#prog,#login,#modal,#toast{display:none!important}
+  #printRoot{display:block!important;width:100%!important}
+
+  .pr-hdr{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    background:var(--card)!important;
+    border:1px solid var(--bd)!important;
+    border-left:4px solid var(--ac)!important;
+    border-radius:12px;
+    padding:11px 15px;
+    margin-bottom:10px;
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+  .pr-brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .pr-logo{height:38px;width:auto;display:block;flex-shrink:0;object-fit:contain}
+  :root[data-theme="dark"] .pr-logo{
+    filter:brightness(1.85) saturate(1.15) contrast(1.06)!important;
+  }
+  .pr-title{
+    font-family:var(--font-disp);
+    font-weight:800;
+    font-size:16px;
+    line-height:1.2;
+    letter-spacing:-.02em;
+    color:var(--tx);
+    margin:0;
+  }
+  .pr-meta{font-size:10.5px;color:var(--mu);margin:3px 0 0;line-height:1.35}
+  .pr-right{text-align:right;flex-shrink:0}
+  .pr-badge{
+    display:inline-block;
+    background:var(--acb)!important;
+    color:var(--ac)!important;
+    font-family:var(--font-disp);
+    font-weight:700;
+    font-size:11px;
+    padding:3px 10px;
+    border-radius:99px;
+    margin-bottom:4px;
+  }
+  .pr-sub{font-size:10px;color:var(--mu);line-height:1.35}
+
+  .pr-filters{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+    background:var(--card)!important;
+    border:1px solid var(--bd)!important;
+    border-radius:10px;
+    padding:7px 11px;
+    margin-bottom:12px;
+    font-size:10.5px;
+    color:var(--mu);
+    break-inside:avoid;
+    page-break-inside:avoid;
+  }
+  .pr-fchip{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    background:var(--sub)!important;
+    border:1px solid var(--bd)!important;
+    color:var(--tx2)!important;
+    border-radius:99px;
+    padding:2px 8px;
+    font-size:10px;
+  }
+  .pr-fchip b{color:var(--tx);font-weight:600}
+
+  .pr-sec{margin-bottom:14px}
+  .pr-sec.pr-brk{break-before:page;page-break-before:always}
+  .pr-sec-hd{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    background:var(--card)!important;
+    border:1px solid var(--bd)!important;
+    border-left:3.5px solid var(--ac)!important;
+    border-radius:10px;
+    padding:7px 12px;
+    margin-bottom:10px;
+    break-inside:avoid;
+    page-break-inside:avoid;
+    break-after:avoid;
+    page-break-after:avoid;
+  }
+  .pr-sec-l{display:flex;align-items:center;gap:9px}
+  .pr-sec-logo{height:22px;width:auto;display:block;object-fit:contain}
+  :root[data-theme="dark"] .pr-sec-logo{
+    filter:brightness(1.85) saturate(1.15) contrast(1.06)!important;
+  }
+  .pr-sec-title{
+    font-family:var(--font-disp);
+    font-weight:700;
+    font-size:13.5px;
+    letter-spacing:-.015em;
+    color:var(--tx);
+    margin:0;
+  }
+  .pr-sec-cnt{font-size:10.5px;color:var(--mu);font-weight:600}
+
+  #printRoot .grid{
+    display:grid!important;
+    grid-template-columns:repeat(6,minmax(0,1fr))!important;
+    gap:8px!important;
+    margin-bottom:10px!important;
+  }
+  #printRoot .g2{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:10px!important;
+    margin-bottom:10px!important;
+  }
+  #printRoot .card{
+    background:var(--card)!important;
+    border:1px solid var(--bd)!important;
+    border-radius:11px!important;
+    padding:11px 13px!important;
+    box-shadow:none!important;
+  }
+  #printRoot .card:not(.allow-split){
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+  #printRoot .kpi{
+    padding:10px 11px!important;
+    break-inside:avoid!important;
+    page-break-inside:avoid!important;
+  }
+  #printRoot .kpi b{font-size:20px!important;margin-bottom:3px!important}
+  #printRoot .kpi span{font-size:10px!important;line-height:1.3!important}
+  #printRoot h3{font-size:10.5px!important;margin-bottom:8px!important}
+  #printRoot .sum{font-size:11px!important;margin-bottom:8px!important}
+  #printRoot .note{font-size:11px!important;padding:8px 11px!important;break-inside:avoid;page-break-inside:avoid}
+
+  #printRoot .tw{
+    overflow:visible!important;
+    max-height:none!important;
+    border-radius:10px!important;
+    box-shadow:none!important;
+  }
+  #printRoot .sp-scroll{overflow:visible!important;max-height:none!important}
+  #printRoot table{
+    min-width:0!important;
+    width:100%!important;
+    border-collapse:collapse!important;
+  }
+  #printRoot thead{display:table-header-group!important}
+  #printRoot th{
+    position:static!important;
+    background:var(--sub)!important;
+    padding:7px 7px!important;
+    font-size:9.5px!important;
+    letter-spacing:.04em!important;
+  }
+  #printRoot td{
+    padding:6px 7px!important;
+    font-size:10.5px!important;
+  }
+  #printRoot td small,#printRoot li small{font-size:9.5px!important}
+  #printRoot tr,#printRoot li{break-inside:avoid!important;page-break-inside:avoid!important}
+  #printRoot .bd{padding:2px 7px!important;font-size:9.5px!important}
+  #printRoot .bar{height:5px!important;min-width:48px!important}
+  #printRoot .bar b{transform:none!important}
+  #printRoot .ins-list li{padding:5px 4px!important;font-size:10.5px!important}
+  #printRoot li{padding:5px 4px!important;font-size:10.5px!important}
+
+  .pr-foot{
+    margin-top:12px;
+    padding-top:8px;
+    border-top:1px solid var(--bd);
+    display:flex;
+    justify-content:space-between;
+    font-size:9.5px;
+    color:var(--mu);
+  }
+}
+
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <script>
@@ -1326,8 +1535,23 @@ try{
               <svg class="chev" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
             <div class="dd-pop">
-              <button id="expTab" onclick="doExport('tab');closeDd()" hidden>Export this tab (.xlsx)</button>
-              <button id="expAll" onclick="doExport('all');closeDd()" hidden>Export all tabs (.xlsx)</button>
+              <button id="expTab" onclick="doExport('tab');closeDd()" hidden>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8M10 9v10"/></svg>
+                Export this tab (.xlsx)
+              </button>
+              <button id="expAll" onclick="doExport('all');closeDd()" hidden>
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+                Export all tabs (.xlsx)
+              </button>
+              <div class="dd-sep"></div>
+              <button id="expPdfTab" onclick="doPdf('tab');closeDd()">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15h6M9 11h3"/></svg>
+                Export this tab (.pdf)
+              </button>
+              <button id="expPdfAll" onclick="doPdf('all');closeDd()">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 7h8M8 11h8"/></svg>
+                Export all tabs (.pdf)
+              </button>
             </div>
           </div>
         </div>
@@ -1390,6 +1614,7 @@ try{
 
 <div id="toast"></div>
 <div id="modal" onclick="if(event.target===this)closeModal()"><div class="card" id="mbody"></div></div>
+<div id="printRoot" aria-hidden="true"></div>
 
 <script>
 const $=s=>document.querySelector(s),fmt=n=>(+n||0).toLocaleString('en-IN'),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1450,7 +1675,7 @@ function build(cons,credits,meta,scope){
   R.forEach((o,i)=>o.idx=i);
   const when=meta&&meta.uploaded_at?new Date(meta.uploaded_at*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'';
   SRC='Database'+(when?' · updated '+when:'');
-  $('#meta').textContent=`${R.length} contractors${scope==='own'?' (your BM)':''} · ${credits.length} manual credits · ${MO.toFixed(1)} mo pace`+(meta?` · updated ${when} by ${meta.username}${meta.filename?' ('+meta.filename+')':''}`:'');
+  $('#meta').textContent=`${R.length} contractors${scope==='own'?' (your BM)':''} · ${credits.length} manual credits · ${MO.toFixed(1)} mo pace`+(meta?` · updated ${when} by ${meta.username}`:'');
   F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''};
   lastCnt=-1;
   $('#drop').hidden=true;$('#app').hidden=false;$('#err').textContent='';
@@ -1547,9 +1772,11 @@ function view(animate){
 }
 
 function srt(id,i){const s=sortS[id]||{i:-1,d:-1};sortS[id]={i,d:s.i===i?-s.d:-1};view()}
+let PRINT_ALL=false;
 function table(id,cols,rows,def){
   const s=sortS[id]||def,sorted=[...rows].sort((a,b)=>{const x=cols[s.i][2](a),y=cols[s.i][2](b);return(x>y?1:x<y?-1:0)*s.d});
-  return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,CAP).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>${sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
+  const lim=PRINT_ALL?sorted.length:CAP;
+  return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,lim).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="99" class="empty">No contractors match the current filters</td></tr>'}</tbody></table></div>${!PRINT_ALL&&sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
 }
 
 const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`,cName=['Contractor',o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase()],cSales=['Sales person',o=>esc(o.sales),o=>o.sales],
@@ -1620,8 +1847,8 @@ function vOv(v){
         <li>Half-yearly bonanza (400+ sheets till 30 Sep ’26) can’t be date-split from the summary, so 400+ current sheets is used as a proxy.</li>
       </ul>
     </div>
-    <div class="card"><h3>Sales-person performance (current scheme)</h3>
-      <div style="overflow-x:auto;max-height:340px;-webkit-overflow-scrolling:touch"><table style="min-width:0"><thead><tr><th>Sales person</th><th style="text-align:right">Contractors</th><th style="text-align:right">Sheets</th><th style="text-align:right">Qualified</th><th style="text-align:right">Left</th></tr></thead>
+    <div class="card allow-split"><h3>Sales-person performance (current scheme)</h3>
+      <div class="sp-scroll"><table style="min-width:0"><thead><tr><th>Sales person</th><th style="text-align:right">Contractors</th><th style="text-align:right">Sheets</th><th style="text-align:right">Qualified</th><th style="text-align:right">Left</th></tr></thead>
       <tbody>${Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>`<tr style="cursor:default"><td><b>${esc(x.n)}</b></td><td class="n">${x.c}</td><td class="n">${fmt(x.cur)}</td><td class="n" style="color:var(--okt);font-weight:600">${x.ach}</td><td class="n">${x.left}</td></tr>`).join('')}</tbody></table></div>
     </div>
   </div>`;
@@ -1691,6 +1918,81 @@ function doExport(which){
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Filter','Value'],['Exported',new Date().toLocaleString('en-IN')],['Contractors in filter',v.length+' of '+R.length],['Data source',SRC],...filterInfo()]),'Filters applied');
   const nm=which==='all'?'All_tabs':EXP[tab].name.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
   XLSX.writeFile(wb,`Contractor_Dashboard_${nm}_${new Date().toLocaleDateString('en-CA')}.xlsx`)}
+
+/* ---- PDF export (preserves exact website visuals, logo & background graphics) ---- */
+const TAB_RENDER={ov:vOv,cmp:vCmp,left:vLeft,lp:vLp,la:vLa,zq:vZq,bw:vBw};
+async function doPdf(which){
+  if(!R.length)return;
+  const root=$('#printRoot');if(!root)return;
+  const v=vis(),ids=which==='all'?TABS.map(t=>t[0]):[tab];
+  const tabMap=Object.fromEntries(TABS);
+  const nowStr=new Date().toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'});
+  const activeChips=filterInfo().filter(([,val])=>val&&val!=='All'&&val!=='Any'&&val!=='—');
+  const filterBar=activeChips.length
+    ?`<div class="pr-filters"><b>Filters applied:</b>${activeChips.map(([k,val])=>`<span class="pr-fchip">${esc(k)}: <b>${esc(val)}</b></span>`).join('')}</div>`
+    :`<div class="pr-filters"><b>Scope:</b><span class="pr-fchip">All contractors (no filters applied)</span></div>`;
+
+  toast(which==='all'?'Preparing full PDF report (all 7 tabs)… Choose “Save as PDF”.':'Preparing PDF… Choose “Save as PDF” in the dialog.');
+  await paint();
+
+  let sections='';
+  PRINT_ALL=true;
+  try{
+    sections=ids.map((id,idx)=>{
+      const title=tabMap[id]||id;
+      const body=TAB_RENDER[id](v);
+      const secHead=which==='all'
+        ?`<div class="pr-sec-hd"><div class="pr-sec-l"><img src="logo.png" alt="Royalé Touché" class="pr-sec-logo"><h2 class="pr-sec-title">${idx+1} / ${ids.length} · ${esc(title)}</h2></div><span class="pr-sec-cnt">${fmt(v.length)} of ${fmt(R.length)} contractors</span></div>`
+        :`<div class="pr-sec-hd"><div class="pr-sec-l"><h2 class="pr-sec-title">${esc(title)}</h2></div><span class="pr-sec-cnt">${fmt(v.length)} of ${fmt(R.length)} contractors</span></div>`;
+      return`<section class="pr-sec${idx>0?' pr-brk':''}">${secHead}${body}</section>`;
+    }).join('');
+  }finally{
+    PRINT_ALL=false;
+  }
+
+  const scopeLbl=which==='all'?`All Tabs Report (${ids.length} Sections)`:(tabMap[tab]||tab);
+  const whoStr=ME?`${ME.name||ME.username} (${ROLE[ME.role]||ME.role})`:'';
+  root.innerHTML=`
+    <div class="pr-hdr">
+      <div class="pr-brand">
+        <img src="logo.png" alt="Royalé Touché" class="pr-logo">
+        <div>
+          <h1 class="pr-title">Contractor Scheme Dashboard</h1>
+          <p class="pr-meta">${esc($('#meta').textContent)}</p>
+        </div>
+      </div>
+      <div class="pr-right">
+        <div class="pr-badge">${esc(scopeLbl)}</div>
+        <div class="pr-sub">Exported ${esc(nowStr)}${whoStr?' · '+esc(whoStr):''}</div>
+        <div class="pr-sub"><b>${fmt(v.length)}</b> of ${fmt(R.length)} contractors shown</div>
+      </div>
+    </div>
+    ${filterBar}
+    ${sections}
+    <div class="pr-foot">
+      <span>Royalé Touché · Contractor Scheme Dashboard</span>
+      <span>Generated ${esc(nowStr)}</span>
+    </div>`;
+
+  // Ensure all logos inside print view are decoded before printing
+  await Promise.all([...root.querySelectorAll('img')].map(img=>{
+    if(img.complete&&img.naturalWidth)return Promise.resolve();
+    return new Promise(res=>{img.onload=img.onerror=res;setTimeout(res,1200)});
+  }));
+
+  const prevTitle=document.title;
+  const slug=which==='all'?'All_tabs':(tabMap[tab]||tab).replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
+  document.title=`Contractor_Dashboard_${slug}_${new Date().toLocaleDateString('en-CA')}`;
+
+  const cleanup=()=>{
+    document.title=prevTitle;
+    root.innerHTML='';
+    window.removeEventListener('afterprint',cleanup);
+  };
+  window.addEventListener('afterprint',cleanup);
+  await paint();
+  window.print();
+}
 
 /* ---- Loading progress bar ---- */
 const STEPW={1:30,2:30,3:62,4:78,5:92};
