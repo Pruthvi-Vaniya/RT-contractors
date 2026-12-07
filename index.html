@@ -922,6 +922,47 @@ small.ok{color:var(--okt)!important;font-weight:600}
   transition:transform .18s var(--ease-spring);
 }
 .bd:hover{transform:scale(1.04)}
+.tier-btn{
+  border:1px solid var(--bd);cursor:pointer;font-family:var(--font-sans);
+  transition:background .16s ease,border-color .16s ease,color .16s ease,transform .2s var(--ease-spring),box-shadow .16s ease;
+}
+.tier-btn:hover{
+  background:var(--acb);border-color:var(--ac);color:var(--ac);
+  transform:translateY(-1.5px) scale(1.02);box-shadow:0 3px 10px var(--ac-ring);
+}
+.tier-btn:hover b{color:var(--ac)!important}
+.tier-btn:active{transform:scale(.95)}
+.sch-link{
+  display:inline-flex;align-items:center;gap:5px;background:none;border:0;padding:2px 4px;margin-left:-4px;
+  border-radius:6px;cursor:pointer;font-family:var(--font-disp);font-weight:700;font-size:12.5px;
+  color:var(--tx);transition:color .16s ease,background .16s ease;
+}
+.sch-link .arr{font-size:11px;color:var(--mu);opacity:.65;transition:transform .2s var(--ease-spring),color .16s ease,opacity .16s ease}
+.sch-link:hover{color:var(--ac);background:var(--acb)}
+.sch-link:hover .arr{color:var(--ac);opacity:1;transform:translateX(2.5px)}
+.tier-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  background:var(--acb);color:var(--ac);border:1px solid var(--ac);
+  border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;
+  cursor:pointer;user-select:none;animation:fadeScaleIn .2s var(--ease-spring);
+  transition:background .16s ease,transform .18s var(--ease-spring);
+}
+.tier-pill:hover{background:var(--ac);color:#fff;transform:translateY(-1px)}
+.tier-pill:active{transform:scale(.95)}
+.tier-pill b{font-size:13px;line-height:1;opacity:.85}
+.ver-foot{
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;
+  margin-top:20px;padding-top:12px;border-top:1px solid var(--bd);
+  font-size:11.5px;color:var(--mu);
+}
+.ver-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:99px;
+  background:var(--card);border:1px solid var(--bd);
+  color:var(--tx2);font-family:var(--font-disp);font-weight:600;font-size:11px;
+  letter-spacing:.01em;box-shadow:var(--sh);
+}
+.ver-dot{width:6px;height:6px;border-radius:50%;background:var(--ac);display:inline-block}
 .Achieved,.up{background:var(--okb);color:var(--okt)}
 .Below{background:var(--wnb);color:var(--wn)}
 .No,.dn{background:var(--badb);color:var(--bad)}
@@ -1344,6 +1385,7 @@ try{
     <div id="tabs" class="tabs"></div>
     <div id="view"></div>
   </div>
+  <footer id="verFoot" class="ver-foot" hidden></footer>
 </main>
 
 <div id="login" class="ovl" hidden>
@@ -1392,7 +1434,8 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-let R=[],Raw={},tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''},sortS={},lastCnt=-1;
+const APP_VER='v1.10 · 7 Dec 2026';
+let R=[],Raw={},tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null},sortS={},lastCnt=-1;
 const tIdx=(s,v)=>{let r=-1;s.tiers.forEach((t,i)=>{if(v>=t[0])r=i});return r},tN=(s,v)=>{const i=tIdx(s,v);return i<0?'—':s.tiers[i][1]},tRange=(s,ti)=>ti<s.tiers.length-1?`${s.tiers[ti][0]}–${s.tiers[ti+1][0]-1}`:`${s.tiers[ti][0]}+`;
 const norm=s=>String(s??'').toLowerCase().replace(/\s+/g,' ').trim(),key=x=>String(x??'').replace(/\D/g,'').slice(-10);
 file.onchange=e=>{const f=e.target.files[0];file.value='';if(f)readUpload(f)};
@@ -1442,7 +1485,7 @@ function build(cons,credits,meta,scope){
   const when=meta&&meta.uploaded_at?new Date(meta.uploaded_at*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'';
   SRC='Database'+(when?' · updated '+when:'');
   $('#meta').textContent=`${R.length} contractors${scope==='own'?' (your BM)':''} · ${credits.length} manual credits · ${MO.toFixed(1)} mo pace`+(meta?` · updated ${when} by ${meta.username}`:'');
-  F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''};
+  F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null};
   lastCnt=-1;
   $('#drop').hidden=true;$('#app').hidden=false;$('#err').textContent='';
   filters();tabs();view(true);
@@ -1467,12 +1510,40 @@ function filters(){
       <select aria-label="Prior schemes eligible" onchange="F.prev=this.value;view()">${pv}</select>
       <span class="lbl">Eligible in:</span>
       ${[3,2,1,0].map(i=>`<span class="chip${F.el.includes(i)?' on':''}" onclick="chip(${i},this)">${SC[i].n.replace(' (current)','')}</span>`).join('')}
+      ${F.tier?`<span class="tier-pill" onclick="clearTier()" title="Click to remove tier criteria filter">${esc(SC[F.tier.si].n.replace(' (current)',''))} · ${esc(SC[F.tier.si].tiers[F.tier.ti][1])} (${tRange(SC[F.tier.si],F.tier.ti)}) <b>×</b></span>`:''}
       <span id="cnt"></span>
     </div>`;
   $('#clr').hidden=!activeF();
 }
 
-function chip(i,el){const a=F.el.indexOf(i);a<0?F.el.push(i):F.el.splice(a,1);el.classList.toggle('on');view()}
+function chip(i,el){
+  const a=F.el.indexOf(i);
+  if(a<0){F.el.push(i)}else{F.el.splice(a,1);if(F.tier&&F.tier.si===i){F.tier=null;filters();view();return}}
+  el.classList.toggle('on');view();
+}
+function clearTier(){F.tier=null;filters();view()}
+function jumpScheme(si){
+  F.el=[si];F.mn='';F.mx='';F.tier=null;F.st='';F.prev='';
+  sortS.cmp={i:5-si,d:-1};
+  tab='cmp';filters();tabs();view(true);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function jumpTier(si,ti){
+  const s=SC[si],lo=s.tiers[ti][0],hi=ti<s.tiers.length-1?s.tiers[ti+1][0]-1:null;
+  F.el=[si];F.st='';F.prev='';
+  if(si===3){F.mn=String(lo);F.mx=hi!=null?String(hi):'';F.tier=null}
+  else{F.mn='';F.mx='';F.tier={si,ti}}
+  sortS.cmp={i:5-si,d:-1};
+  tab='cmp';filters();tabs();view(true);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function jumpSales(name){
+  F.sales=[name];
+  F.bm=F.bm.filter(x=>msOpts('bm').includes(x));
+  sortS.cmp={i:2,d:-1};
+  tab='cmp';filters();tabs();view(true);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
 
 /* ---- Tabs with Smooth Sliding Underline Indicator ---- */
 const TABS=[['ov','Overview & insights'],['cmp','Scheme comparison'],['left','Left current scheme'],['lp','Left, eligible earlier'],['la','Left, eligible in all earlier'],['zq','Zero now, sold earlier, never qualified'],['bw','Best & worst']];
@@ -1518,7 +1589,7 @@ function animNums(){
   });
 }
 
-const vis=()=>R.filter(o=>(!F.q||(o.name+o.num).toLowerCase().includes(F.q.toLowerCase()))&&(!F.state.length||F.state.includes(o.state))&&(!F.city.length||F.city.includes(o.city))&&(!F.sales.length||F.sales.includes(o.sales))&&(!F.bm.length||F.bm.includes(o.bm))&&(!F.st||o.st===F.st)&&(F.prev===''||o.pe==F.prev)&&F.el.every(i=>o.el[i])&&(F.mn===''||o.v.cur>=+F.mn)&&(F.mx===''||o.v.cur<=+F.mx));
+const vis=()=>R.filter(o=>(!F.q||(o.name+o.num).toLowerCase().includes(F.q.toLowerCase()))&&(!F.state.length||F.state.includes(o.state))&&(!F.city.length||F.city.includes(o.city))&&(!F.sales.length||F.sales.includes(o.sales))&&(!F.bm.length||F.bm.includes(o.bm))&&(!F.st||o.st===F.st)&&(F.prev===''||o.pe==F.prev)&&F.el.every(i=>o.el[i])&&(F.mn===''||o.v.cur>=+F.mn)&&(F.mx===''||o.v.cur<=+F.mx)&&(!F.tier||tIdx(SC[F.tier.si],o.v[SC[F.tier.si].k])===F.tier.ti));
 
 function view(animate){
   const v=vis();
@@ -1579,7 +1650,7 @@ function vBw(v){const d=bwData(v),card=x=>rank(x.t,x.a,x.val,x.sub,x.g==='Best'?
 
 function vOv(v){
   const n=v.length||1,ach=v.filter(o=>o.ce).length,p3=v.filter(o=>o.el[2]),ret=p3.length?Math.round(p3.filter(o=>o.ce).length/p3.length*100):0,cs=v.reduce((a,o)=>a+o.v.cur,0);
-  const sch=[3,2,1,0].map(i=>{const s=SC[i];return{s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)}}),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
+  const sch=[3,2,1,0].map(i=>{const s=SC[i];return{i,s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)}}),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
   const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
   const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
   dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
@@ -1594,11 +1665,11 @@ function vOv(v){
   <div class="g2">
     <div class="card"><h3>Scheme-by-scheme comparison</h3>
       <div style="overflow-x:auto;-webkit-overflow-scrolling:touch"><table style="min-width:0"><thead><tr><th class="c">Scheme</th><th class="c">Active</th><th class="c">Eligible</th><th class="c">Sheets</th><th class="c">Sheets / mo</th></tr></thead>
-      <tbody>${sch.map(x=>`<tr style="cursor:default"><td class="c"><b>${x.s.n}</b></td><td class="n">${x.p}</td><td class="n">${x.e}</td><td class="n">${fmt(x.t)}</td><td class="c">${fmt(Math.round(x.t/x.s.m))}${bar(x.t/x.s.m/mxT*100)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="lbl" style="margin:10px 0 0">Schemes run for different lengths (${MO.toFixed(1)} / 9 / 6 / 3 months), so sheets per month is the fair comparison. “Active” = at least 1 sheet.</p>
+      <tbody>${sch.map(x=>`<tr onclick="jumpScheme(${x.i})" title="View ${esc(x.s.n)} eligible contractors in Scheme comparison"><td class="c"><b>${x.s.n}</b></td><td class="n">${x.p}</td><td class="n">${x.e}</td><td class="n">${fmt(x.t)}</td><td class="c">${fmt(Math.round(x.t/x.s.m))}${bar(x.t/x.s.m/mxT*100)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="lbl" style="margin:10px 0 0">Click any scheme row to open it in Scheme comparison. Schemes run for different lengths (${MO.toFixed(1)} / 9 / 6 / 3 months), so sheets per month is the fair comparison.</p>
     </div>
     <div class="card"><h3>Reward tier breakdown (exact tier per contractor)</h3>
-      ${[3,2,1,0].map(i=>{const s=SC[i];return`<div style="margin-bottom:10px"><b style="font-family:var(--font-disp);font-size:12.5px;color:var(--tx)">${s.n}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map((t,ti)=>`<span class="bd flat">${t[1]} (${tRange(s,ti)}): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>tIdx(s,o.v[s.k])===ti).length}</b></span>`).join('')}</div></div>`}).join('')}
+      ${[3,2,1,0].map(i=>{const s=SC[i];return`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpScheme(${i})" title="Filter by ${esc(s.n)} in Scheme comparison">${s.n}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map((t,ti)=>`<button type="button" class="bd flat tier-btn" onclick="jumpTier(${i},${ti})" title="View ${esc(t[1])} (${tRange(s,ti)}) contractors in Scheme comparison">${t[1]} (${tRange(s,ti)}): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>tIdx(s,o.v[s.k])===ti).length}</b></button>`).join('')}</div></div>`}).join('')}
     </div>
   </div>
   <div class="g2">
@@ -1613,7 +1684,7 @@ function vOv(v){
     </div>
     <div class="card allow-split"><h3>Sales-person performance (current scheme)</h3>
       <div class="sp-scroll"><table style="min-width:0"><thead><tr><th class="l">Sales person</th><th class="c">Contractors</th><th class="c">Sheets</th><th class="c">Qualified</th><th class="c">Left</th></tr></thead>
-      <tbody>${Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>`<tr style="cursor:default"><td class="l"><b>${esc(x.n)}</b></td><td class="n">${x.c}</td><td class="n">${fmt(x.cur)}</td><td class="n" style="color:var(--okt);font-weight:600">${x.ach}</td><td class="n">${x.left}</td></tr>`).join('')}</tbody></table></div>
+      <tbody>${Object.values(sp).sort((a,b)=>b.cur-a.cur).map(x=>`<tr data-sp="${esc(x.n)}" onclick="jumpSales(this.dataset.sp)" title="Filter ${esc(x.n)} in Scheme comparison"><td class="l"><b>${esc(x.n)}</b></td><td class="n">${x.c}</td><td class="n">${fmt(x.cur)}</td><td class="n" style="color:var(--okt);font-weight:600">${x.ach}</td><td class="n">${x.left}</td></tr>`).join('')}</tbody></table></div>
     </div>
   </div>`;
 }
@@ -1670,7 +1741,7 @@ const EXP={
   bw:{name:'Best & worst',rows:v=>bwData(v).flatMap(x=>x.a.slice(0,BWN).map((o,i)=>({Group:x.g,Category:x.t,Rank:i+1,...base(o),Metric:x.u,Value:x.val(o),Detail:x.sub(o)})))}
 };
 const EXPTABS=['cmp','left','lp','la','zq','bw'];
-const filterInfo=()=>[['State',F.state.join(', ')||'All'],['City',F.city.join(', ')||'All'],['Search',F.q||'—'],['Sales person',F.sales.join(', ')||'All'],['BM',F.bm.join(', ')||'All'],['Current status',F.st||'All'],['Prior schemes eligible',F.prev===''?'Any':F.prev+' of 3'],['Eligible in',F.el.length?F.el.map(i=>SC[i].n).join(', '):'—'],['Min current sheets',F.mn||'—'],['Max current sheets',F.mx||'—']];
+const filterInfo=()=>[['State',F.state.join(', ')||'All'],['City',F.city.join(', ')||'All'],['Search',F.q||'—'],['Sales person',F.sales.join(', ')||'All'],['BM',F.bm.join(', ')||'All'],['Current status',F.st||'All'],['Prior schemes eligible',F.prev===''?'Any':F.prev+' of 3'],['Eligible in',F.el.length?F.el.map(i=>SC[i].n).join(', '):'—'],['Reward tier',F.tier?`${SC[F.tier.si].n.replace(' (current)','')} · ${SC[F.tier.si].tiers[F.tier.ti][1]} (${tRange(SC[F.tier.si],F.tier.ti)})`:'—'],['Min current sheets',F.mn||'—'],['Max current sheets',F.mx||'—']];
 function mkSheet(rows){if(!rows.length)rows=[{Note:'No contractors match the current filters'}];
   const ws=XLSX.utils.json_to_sheet(rows),keys=Object.keys(rows[0]);
   ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(k.length,...rows.slice(0,300).map(r=>String(r[k]??'').length))+2)}));
@@ -2371,7 +2442,14 @@ let toastT;function toast(m,bad){const t=$('#toast');t.textContent=m;t.className
 function showOverlay(id){$('#login').hidden=false;['loginForm','setupForm','forcePwForm'].forEach(i=>$('#'+i).hidden=i!==id)}
 
 function hdr(on){
-  $('#hbtns').hidden=!on;if(!on)return;
+  $('#hbtns').hidden=!on;
+  const vf=$('#verFoot');
+  if(vf){
+    const isAdm=!!(on&&ME&&ME.role==='admin');
+    vf.hidden=!isAdm;
+    if(isAdm)vf.innerHTML=`<span>Admin</span><span class="ver-pill"><i class="ver-dot"></i>${esc(APP_VER)}</span>`;
+  }
+  if(!on)return;
   $('#whoName').textContent=ME.name||ME.username;
   $('#whoRole').textContent=ROLE[ME.role]||ME.role;
   const sc=$('#whoScope');
@@ -2534,8 +2612,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeD
 const DB={};const dbc=(k,f,ms=150)=>{clearTimeout(DB[k]);DB[k]=setTimeout(f,ms)};
 const dq=v=>dbc('q',()=>{F.q=v;view()});
 const dn=(k,v)=>dbc(k,()=>{F[k]=v;view()});
-function activeF(){return !!(F.q||F.state.length||F.city.length||F.sales.length||F.bm.length||F.st||F.prev!==''||F.el.length||F.mn!==''||F.mx!=='')}
-function clearF(){Object.keys(DB).forEach(k=>clearTimeout(DB[k]));F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''};filters();view()}
+function activeF(){return !!(F.q||F.state.length||F.city.length||F.sales.length||F.bm.length||F.st||F.prev!==''||F.el.length||F.mn!==''||F.mx!==''||F.tier)}
+function clearF(){Object.keys(DB).forEach(k=>clearTimeout(DB[k]));F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null};filters();view()}
 
 /* ---- Start ---- */
 (async()=>{
