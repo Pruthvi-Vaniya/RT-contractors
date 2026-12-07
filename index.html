@@ -1393,7 +1393,7 @@ const SC=[
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
 let R=[],Raw={},tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:''},sortS={},lastCnt=-1;
-const tIdx=(s,v)=>{let r=-1;s.tiers.forEach((t,i)=>{if(v>=t[0])r=i});return r},tN=(s,v)=>{const i=tIdx(s,v);return i<0?'—':s.tiers[i][1]};
+const tIdx=(s,v)=>{let r=-1;s.tiers.forEach((t,i)=>{if(v>=t[0])r=i});return r},tN=(s,v)=>{const i=tIdx(s,v);return i<0?'—':s.tiers[i][1]},tRange=(s,ti)=>ti<s.tiers.length-1?`${s.tiers[ti][0]}–${s.tiers[ti+1][0]-1}`:`${s.tiers[ti][0]}+`;
 const norm=s=>String(s??'').toLowerCase().replace(/\s+/g,' ').trim(),key=x=>String(x??'').replace(/\D/g,'').slice(-10);
 file.onchange=e=>{const f=e.target.files[0];file.value='';if(f)readUpload(f)};
 ['dragover','drop'].forEach(t=>document.body.addEventListener(t,e=>{e.preventDefault();if(t==='drop'&&e.dataTransfer.files[0]&&ME&&ME.role==='admin')readUpload(e.dataTransfer.files[0])}));
@@ -1597,8 +1597,8 @@ function vOv(v){
       <tbody>${sch.map(x=>`<tr style="cursor:default"><td class="c"><b>${x.s.n}</b></td><td class="n">${x.p}</td><td class="n">${x.e}</td><td class="n">${fmt(x.t)}</td><td class="c">${fmt(Math.round(x.t/x.s.m))}${bar(x.t/x.s.m/mxT*100)}</td></tr>`).join('')}</tbody></table></div>
       <p class="lbl" style="margin:10px 0 0">Schemes run for different lengths (${MO.toFixed(1)} / 9 / 6 / 3 months), so sheets per month is the fair comparison. “Active” = at least 1 sheet.</p>
     </div>
-    <div class="card"><h3>Reward tier funnel (contractors reaching each tier)</h3>
-      ${[3,2,1,0].map(i=>{const s=SC[i];return`<div style="margin-bottom:10px"><b style="font-family:var(--font-disp);font-size:12.5px;color:var(--tx)">${s.n}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map(t=>`<span class="bd flat">${t[1]} (${t[0]}+): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>o.v[s.k]>=t[0]).length}</b></span>`).join('')}</div></div>`}).join('')}
+    <div class="card"><h3>Reward tier breakdown (exact tier per contractor)</h3>
+      ${[3,2,1,0].map(i=>{const s=SC[i];return`<div style="margin-bottom:10px"><b style="font-family:var(--font-disp);font-size:12.5px;color:var(--tx)">${s.n}</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map((t,ti)=>`<span class="bd flat">${t[1]} (${tRange(s,ti)}): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>tIdx(s,o.v[s.k])===ti).length}</b></span>`).join('')}</div></div>`}).join('')}
     </div>
   </div>
   <div class="g2">
@@ -1912,9 +1912,9 @@ function pdfBuildOv(doc,v,y,painted){
   doc.setFontSize(6.6);
   const funnelLayout=[3,2,1,0].map(i=>{const s=SC[i];
     const pills=[];let px=0,prow=0;
-    s.tiers.forEach(t=>{
-      const cnt=v.filter(o=>o.v[s.k]>=t[0]).length;
-      const lbl=pdfTxt(`${t[1]} (${t[0]}+): `),cntTxt=String(cnt);
+    s.tiers.forEach((t,ti)=>{
+      const cnt=v.filter(o=>tIdx(s,o.v[s.k])===ti).length;
+      const lbl=pdfTxt(`${t[1]} (${tRange(s,ti)}): `),cntTxt=String(cnt);
       const pw=doc.getTextWidth(lbl)+doc.getTextWidth(cntTxt)+5.4;
       if(px+pw>cw-8&&px>0){prow++;px=0}
       pills.push({x:px,row:prow,w:pw,lbl,cntTxt});
@@ -1964,7 +1964,7 @@ function pdfBuildOv(doc,v,y,painted){
   // Right card: Reward tier funnel
   pdfCard(doc,rx,y,cw,midH,2.8);
   doc.setFont('helvetica','bold');doc.setFontSize(7.6);doc.setTextColor(...PDF_C.mu);
-  doc.text('REWARD TIER FUNNEL (CONTRACTORS REACHING EACH TIER)',rx+4,y+6.2);
+  doc.text('REWARD TIER BREAKDOWN (EXACT TIER PER CONTRACTOR)',rx+4,y+6.2);
   let fy=y+11;
   funnelLayout.forEach(f=>{
     doc.setFont('helvetica','bold');doc.setFontSize(7.4);doc.setTextColor(...PDF_C.tx);
