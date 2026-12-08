@@ -1326,6 +1326,7 @@ label.chk input{width:17px;height:17px;margin:0;accent-color:var(--ac)}
   .tabs button{padding:10px 12px;flex-shrink:0}
 
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .grid .kpi:last-child:nth-child(odd){grid-column:1/-1}
   .kpi{padding:12px 13px}
   .kpi b{font-size:22px}
   .g2{grid-template-columns:1fr;gap:12px}
@@ -1537,7 +1538,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.0 · Dual Dashboard · 7 Dec 2026';
+const APP_VER='v2.1 · Dual Dashboard · 8 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -1917,7 +1918,7 @@ function vOv(v){
     <div class="card kpi"><b data-val="${v.length-ach}" style="color:var(--bad)">${fmt(v.length-ach)}</b><span>Left from current scheme</span></div>
     <div class="card kpi"><b data-val="${ret}" data-sfx="%">${ret}%</b><span>Retention: ${p3.length} eligible in Jul ’25–Mar ’26 → now</span></div>
     <div class="card kpi"><b data-val="${cs}" style="color:var(--ac)">${fmt(cs)}</b><span>${sheetsSub}</span></div>
-    <div class="card kpi"><b data-val="${bon}">${fmt(bon)}</b><span>At 400+ sheets (Half-yearly bonanza proxy)</span></div>
+    ${isArch?'':`<div class="card kpi"><b data-val="${bon}">${fmt(bon)}</b><span>At 400+ sheets (Half-yearly bonanza proxy)</span></div>`}
   </div>
   <div class="g2">
     <div class="card"><h3>Scheme-by-scheme comparison</h3>
@@ -1937,7 +1938,7 @@ function vOv(v){
         <li>Top 5 ${m.pl} deliver <b>${cs?Math.round(t5/cs*100):0}%</b> of current-scheme sheets — concentration risk.</li>
         ${isArch?`<li><b>${fdCnt}</b> architects ordered Flush Doors in the current scheme (<b>${fmt(fdSum)}</b> current · <b>${fmt(tfdSum)}</b> lifetime total).</li>`:''}
         <li><b>${inact}</b> ${m.pl} have sheets recorded only before the current schemes.</li>
-        <li>Half-yearly bonanza (400+ sheets till 30 Sep ’26) can’t be date-split from the summary, so 400+ current sheets is used as a proxy.</li>
+        ${isArch?'':`<li>Half-yearly bonanza (400+ sheets till 30 Sep ’26) can’t be date-split from the summary, so 400+ current sheets is used as a proxy.</li>`}
       </ul>
     </div>
     <div class="card allow-split"><h3>${m.rep} performance (current scheme)</h3>
@@ -2221,22 +2222,25 @@ function pdfStampPages(doc,logo,tabTitle,vLen,nowStr){
 
 /* ---- Tab 1 PDF: Overview & insights ---- */
 function pdfBuildOv(doc,v,y,painted){
+  const isArch=MODE==='architect';
   const n=v.length||1,ach=v.filter(o=>o.ce).length,p3=v.filter(o=>o.el[2]),ret=p3.length?Math.round(p3.filter(o=>o.ce).length/p3.length*100):0,cs=v.reduce((a,o)=>a+o.v.cur,0);
   const sch=[3,2,1,0].map(i=>{const s=SC[i];return{s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)}}),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
   const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
   const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
     dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
+  const plySum=isArch?v.reduce((a,o)=>a+o.ply,0):0,fdSum=isArch?v.reduce((a,o)=>a+o.fd,0):0,fdCnt=isArch?v.filter(o=>o.fd>0).length:0,tfdSum=isArch?v.reduce((a,o)=>a+o.tot_fd,0):0;
+  const sheetsSub=isArch&&(plySum||fdSum)?`Current sheets · ${fmt(plySum)} ply + ${fmt(fdSum)} FD (${fmt(Math.round(cs/MO))}/mo)`:`Current-scheme sheets (${fmt(Math.round(cs/MO))}/month)`;
 
-  // Row 1: 6 KPI Cards
+  // Row 1: KPI Cards (6 for Contractor, 5 for Architect — no half-yearly bonanza)
   const kpis=[
     {v:fmt(v.length),l:`${M().p} (filtered)`,c:PDF_C.tx,bar:PDF_C.ac},
     {v:fmt(ach),l:`Qualified in current scheme (${Math.round(ach/n*100)}%)`,c:PDF_C.okt,bar:PDF_C.okt},
     {v:fmt(v.length-ach),l:'Left from current scheme',c:PDF_C.bad,bar:PDF_C.bad},
     {v:ret+'%',l:`Retention: ${p3.length} eligible in Jul '25-Mar '26 -> now`,c:PDF_C.tx,bar:PDF_C.ac},
-    {v:fmt(cs),l:`Current-scheme sheets (${fmt(Math.round(cs/MO))}/month)`,c:PDF_C.ac,bar:PDF_C.ac},
-    {v:fmt(bon),l:'At 400+ sheets (Half-yearly bonanza proxy)',c:PDF_C.tx,bar:PDF_C.ac}
+    {v:fmt(cs),l:sheetsSub,c:PDF_C.ac,bar:PDF_C.ac}
   ];
-  const gap=3,kw=(277-gap*5)/6,kh=21.5;
+  if(!isArch)kpis.push({v:fmt(bon),l:'At 400+ sheets (Half-yearly bonanza proxy)',c:PDF_C.tx,bar:PDF_C.ac});
+  const gap=3,kw=(277-gap*(kpis.length-1))/kpis.length,kh=21.5;
   kpis.forEach((k,i)=>{
     const kx=10+i*(kw+gap);
     pdfCard(doc,kx,y,kw,kh,2.6);
@@ -2332,8 +2336,9 @@ function pdfBuildOv(doc,v,y,painted){
     `${near.length} ${M().pl} are 1-100 sheets short of 300 - the easiest win-back targets${near.length?': '+near.slice(0,5).map(o=>`${o.name} (${o.v.cur})`).join(', '):''}.`,
     `${dorm} ${M().pl} qualified earlier but have zero sheets in the current scheme.`,
     `Top 5 ${M().pl} deliver ${cs?Math.round(t5/cs*100):0}% of current-scheme sheets - concentration risk.`,
+    ...(isArch?[`${fdCnt} architects ordered Flush Doors in the current scheme (${fmt(fdSum)} current · ${fmt(tfdSum)} lifetime total).`]:[]),
     `${inact} ${M().pl} have sheets recorded only before the current schemes.`,
-    `Half-yearly bonanza (400+ sheets till 30 Sep '26) can't be date-split from the summary, so 400+ current sheets is used as a proxy.`
+    ...(!isArch?[`Half-yearly bonanza (400+ sheets till 30 Sep '26) can't be date-split from the summary, so 400+ current sheets is used as a proxy.`]:[])
   ];
   doc.setFont('helvetica','normal');doc.setFontSize(7.6);
   const insLines=insItems.map(t=>doc.splitTextToSize(pdfTxt(t),264));
