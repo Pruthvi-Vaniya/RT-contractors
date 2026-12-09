@@ -931,6 +931,20 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500}
 th.cur-col{background:var(--cur-th);color:var(--ac);box-shadow:inset 0 -2px 0 var(--ac)}
 td.cur-col{background:var(--cur-bg);font-weight:600;color:var(--tx)}
 tbody tr:hover td.cur-col{background:var(--acb)}
+.vis-col{display:flex;flex-direction:column;gap:2.5px;min-width:168px;max-width:230px;text-align:left}
+.vis-item{font-size:11.5px;line-height:1.3;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vis-item b{font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}
+.vis-item.v1 b{color:var(--ac)}
+.vis-ld{font-size:11.5px;color:var(--mu);font-style:italic}
+.det-vh{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
+.det-vh h3{margin:0}
+.vis-ext{
+  display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;
+  color:var(--ac);text-decoration:none;padding:3px 9px;border-radius:8px;
+  border:1px solid var(--bd);background:var(--sub);
+  transition:background .15s ease,border-color .15s ease,transform .16s var(--ease-spring);
+}
+.vis-ext:hover{background:var(--acb);border-color:var(--ac);transform:translateY(-1px)}
 td.c .bar,td.n .bar{margin:4px auto 0}
 td small,li small{display:block;color:var(--mu);font-size:11.5px;font-weight:400;margin-top:1.5px}
 small.ok{color:var(--okt)!important;font-weight:600}
@@ -1551,7 +1565,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.4 · Dual Dashboard · 9 Dec 2026';
+const APP_VER='v2.5 · Last 3 Visits · 9 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -1567,6 +1581,13 @@ const MODES={
 let MODE=(()=>{try{return localStorage.getItem('rt_mode')==='architect'?'architect':'contractor'}catch(e){return'contractor'}})();
 const M=()=>MODES[MODE];
 const CACHE={contractor:null,architect:null};
+const mkVis=()=>({state:'idle',configured:true,map:{},det:{},prom:null});
+const VIS={contractor:mkVis(),architect:mkVis()};
+const VISITS_SITE=((window.APP_CONFIG&&APP_CONFIG.VISITS_SITE)||'https://salepersonsvisits.netlify.app').replace(/\/+$/,'');
+const MON_S=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtVisDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));return m?`${m[3]} ${MON_S[+m[2]-1]} ’${m[1].slice(2)}`:esc(d||'')};
+const fmtVisDateXl=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));return m?`${m[3]}-${MON_S[+m[2]-1]}-${m[1]}`:String(d||'')};
+const visStatus=s=>s==='End'?'Completed':s==='Fail'?'Failed':(s||'');
 let R=[],Raw={},HAS_HLY=false,tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null,hly:false},sortS={},lastCnt=-1;
 
 function syncModeUI(){
@@ -1771,6 +1792,7 @@ function build(cons,credits,meta,scope,kind){
   lastCnt=-1;
   $('#drop').hidden=true;$('#app').hidden=false;$('#err').textContent='';
   filters();tabs();view(true);
+  loadVisits(kind||MODE,false);
 }
 
 const opts=k=>[...new Set(R.map(o=>o[k]))].sort();
@@ -1910,24 +1932,35 @@ const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`;
 const cName=()=>[M().s,o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase(),'l'];
 const cSales=()=>[M().rep,o=>esc(o.sales),o=>o.sales,'l'];
 const cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],i===3?'n cur-col':'n'];
+const cLastVis=()=>{
+  const vs=VIS[MODE];
+  return['Last 3 visits',o=>{
+    if(vs.state==='loading'||vs.state==='idle')return'<span class="vis-ld">Loading…</span>';
+    if(!vs.configured)return'<span class="lbl">—</span>';
+    const a=vs.map[o.num];
+    if(!a||!a.length)return'<span class="lbl">No visits</span>';
+    return`<div class="vis-col">${a.slice(0,3).map((x,idx)=>`<div class="vis-item${idx===0?' v1':''}" title="${esc(fmtVisDateXl(x[0])+' · '+x[1]+(x[2]?' ('+x[2]+')':''))}"><b>${fmtVisDate(x[0])}</b> · ${esc(x[1])}</div>`).join('')}</div>`;
+  },o=>{const a=vs.map[o.num];return(a&&a[0]&&a[0][0])||''},'l'];
+};
+const visColArr=()=>VIS[MODE].configured?[cLastVis()]:[];
 const trend=o=>o.dec==null?'—':o.dec<-.1?'<span class="bd up">▲ Up</span>':o.dec>.25?'<span class="bd dn">▼ Down</span>':'<span class="bd flat">▬ Flat</span>';
 const bar=(p,c='var(--ac)')=>`<i class="bar"><b style="width:${Math.max(2,Math.min(100,p))}%;background:${c}"></b></i>`;
 
 const hlyBadge=o=>o.hlyEl?'<span class="bd Achieved">Achieved</span>':o.hlyRem!=null?`<span class="lbl">${fmt(o.hlyRem)} short</span>`:esc(o.hly||'—');
 const hlySort=o=>o.hlyEl?1e9:(o.hlyRem!=null?-o.hlyRem:-1e9);
 function vCmp(v){
-  const cols=[cName(),cSales(),cS(3),cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Current',badge,o=>o.v.cur,'n'],...(HAS_HLY?[['HLY (Apr–Sep)',hlyBadge,hlySort,'c']]:[]),['Pace trend',trend,o=>o.dec==null?9:o.dec,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+  const cols=[cName(),cSales(),cS(3),cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Current',badge,o=>o.v.cur,'n'],...(HAS_HLY?[['HLY (Apr–Sep)',hlyBadge,hlySort,'c']]:[]),['Pace trend',trend,o=>o.dec==null?9:o.dec,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n'],...visColArr()];
   const hlySum=HAS_HLY?` · <b>${v.filter(o=>o.hlyEl).length}</b> in HLY (Apr–Sep ’26)`:'';
   return`<p class="sum">Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`<b>${v.filter(o=>o.el[i]).length}</b> in ${SC[i].n}`).join(' · ')}${hlySum}. “Pace trend” compares current sheets/month with the best earlier monthly pace. Click a row for full details.</p>`+table('cmp',cols,v,{i:7,d:-1});
 }
-const getLeftCols=()=>[cName(),cSales(),['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+const getLeftCols=()=>[cName(),cSales(),['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n'],...visColArr()];
 function vLeft(v){const r=v.filter(o=>!o.ce);return`<p class="sum"><b>${r.length}</b> ${M().pl} have not reached 300 sheets in the current scheme (<b>${r.filter(o=>o.v.cur==0).length}</b> with zero sheets, <b>${r.filter(o=>o.v.cur>0).length}</b> started but below 300).</p>`+table('left',getLeftCols(),r,{i:2,d:-1})}
 function vLp(v){const r=v.filter(o=>!o.ce&&o.pe>=1);return`<p class="sum"><b>${r.length}</b> ${M().pl} were eligible in one or more earlier schemes but have not qualified in the current one — <b>${r.filter(o=>o.pe==3).length}</b> eligible in all 3, <b>${r.filter(o=>o.pe==2).length}</b> in 2, <b>${r.filter(o=>o.pe==1).length}</b> in 1.</p>`+table('lp',getLeftCols(),r,{i:7,d:-1})}
 function vLa(v){const r=v.filter(o=>!o.ce&&o.pe==3);if(r.length)return`<p class="sum"><b>${r.length}</b> ${M().pl} qualified in all 3 earlier schemes but not the current one.</p>`+table('la',getLeftCols(),r,{i:9,d:-1});
   const n=v.filter(o=>!o.ce&&o.pe==2);return`<div class="note">No ${M().sl} in the current filter qualified in all 3 earlier schemes and is still short in the current scheme. Closest group below: eligible in <b>2 of 3</b> earlier schemes.</div>`+table('la2',getLeftCols(),n,{i:9,d:-1})}
 const priorSum=o=>o.v.t24+o.v.h1+o.v.h2,nSold=o=>[0,1,2].filter(i=>o.v[SC[i].k]>0).length,nearGap=o=>Math.min(...[0,1,2].filter(i=>o.v[SC[i].k]>0).map(i=>SC[i].tiers[0][0]-o.v[SC[i].k]));
 function vZq(v){const r=v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0);
-  const cols=[cName(),cSales(),['Current',()=>'0',()=>0,'n'],cS(2),cS(1),cS(0),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (sheets short of 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+  const cols=[cName(),cSales(),['Current',()=>'0',()=>0,'n'],cS(2),cS(1),cS(0),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (sheets short of 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n'],...visColArr()];
   return`<p class="sum"><b>${r.length}</b> ${M().pl} have <b>0 sheets in the current scheme</b>, sold in one or more earlier schemes (<b>${fmt(r.reduce((a,o)=>a+priorSum(o),0))}</b> sheets in total) but <b>never qualified</b> in any scheme. Sorted by total earlier sheets; “closest miss” shows how near they came to a first reward.</p>`+table('zq',cols,r,{i:7,d:-1})}
 
 function rank(t,a,val,sub,col,n=10){
@@ -2009,12 +2042,30 @@ function det(i){
   const l7Part=isArch?'':` · Last 7 days <b>${o.l7}</b>`;
   const credBlock=(!isArch||o.raw.length)?`<h3>Manual credit / scan-issue history (${o.raw.length})</h3>
     ${o.raw.length?`<div class="tw"><table style="min-width:600px"><thead><tr><th class="c">Sheet</th><th class="c">Date</th><th class="c">Sheets</th><th class="c">Points</th><th class="c">Remark</th><th class="c">Handled by</th></tr></thead><tbody>${o.raw.map(r=>`<tr style="cursor:default"><td class="c">${esc(r.sh)}</td><td class="c">${dt(r.d)}</td><td class="n">${r.s}</td><td class="n">${esc(r.p)}</td><td class="c trunc">${esc(r.rm)}</td><td class="c">${esc(r.g)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="lbl">No manual credit records matched this phone number.</p>'}`:'';
+  const vs=VIS[MODE];
+  const visBlock=vs.configured!==false?`
+    <div class="det-vh">
+      <h3>Last 3 salesperson visits</h3>
+      ${o.num?`<a class="vis-ext" href="${VISITS_SITE}/client.html?q=${encodeURIComponent(o.num)}" target="_blank" rel="noopener">Full visit history ↗</a>`:''}
+    </div>
+    <div id="detVis" data-num="${esc(o.num)}" style="margin-bottom:14px">${renderDetVisits(o.num,MODE)}</div>`:'';
   $('#mbody').innerHTML=`<button class="x" onclick="closeModal()">×</button>
     <h2 style="margin:0 0 6px;font-size:19px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">${esc(o.name)} ${badge(o)}</h2>
     <p class="sum">${o.num} · ${m.rep}: <b>${esc(o.sales)}</b> · BM: <b>${esc(o.bm)}</b> · ${esc(o.city)}${o.state?', '+esc(o.state):''} · Total sheets <b>${fmt(o.tot)}</b>${l7Part} · Current pace <b>${o.cm.toFixed(1)}/mo</b> (earlier best ${o.peak.toFixed(1)}/mo)</p>
     <div class="grid">${[3,2,1,0].map(i=>{const s=SC[i];return`<div class="sc"><small class="lbl">${s.n}</small><div style="margin:4px 0"><b>${fmt(o.v[s.k])}</b> <span class="bd ${o.el[i]?'Achieved':'No'}" style="margin-left:4px">${o.el[i]?'Eligible':'Not eligible'}</span></div><div style="font-size:12.5px">Reward: <b>${tN(s,o.v[s.k])}</b></div><small class="lbl">${nx(s,o.v[s.k])}</small></div>`}).join('')}</div>
-    ${archExtra}${credBlock}`;
+    ${archExtra}${visBlock}${credBlock}`;
   openModal();
+  if(vs.configured!==false&&o.num)loadVisitDetail(o.num,MODE);
+}
+
+function renderDetVisits(num,mode){
+  const vs=VIS[mode];
+  if(!vs.configured)return'';
+  const rows=vs.det[num]||vs.map[num];
+  if(!rows&&(vs.state==='loading'||vs.state==='idle'))return'<p class="lbl">Loading last 3 visits…</p>';
+  if(!rows||!rows.length)return'<p class="lbl">No salesperson visits recorded since Jan 2026 for this phone number.</p>';
+  const hasDet=!!vs.det[num];
+  return`<div class="tw"><table style="min-width:540px"><thead><tr><th class="c">Date</th><th class="l">Salesperson</th><th class="c">Visit type</th><th class="c">Status</th>${hasDet?'<th class="c">Duration</th><th class="l">Remark</th>':''}</tr></thead><tbody>${rows.slice(0,3).map(x=>{const st=visStatus(x[3]),cls=st==='Completed'?'Achieved':st==='Failed'?'No':'flat';return`<tr style="cursor:default"><td class="c"><b>${fmtVisDate(x[0])}</b></td><td class="l"><b>${esc(x[1])}</b></td><td class="c">${esc(x[2]||'—')}</td><td class="c">${st?`<span class="bd ${cls}">${esc(st)}</span>`:'—'}</td>${hasDet?`<td class="n">${esc(x[4]||'—')}</td><td class="l trunc">${esc(x[5]||'—')}</td>`:''}</tr>`}).join('')}</tbody></table></div>`;
 }
 
 /* ---- Multi-select dropdowns ---- */
@@ -2045,16 +2096,21 @@ const base=o=>{const m=M();return{[m.s]:o.name,Number:o.num,State:o.state,City:o
 const schCols=(o,idx)=>{const r={};idx.forEach(i=>{r[SC[i].n+' – sheets']=o.v[SC[i].k];r[SC[i].n+' – reward']=rewardTxt(i,o)});return r};
 const archCols=o=>MODE==='architect'?{'Plywood (current)':o.ply,'Flush Door (current)':o.fd,'Total Flush Door':o.tot_fd}:(HAS_HLY?{'HLY Scheme (Apr–Sep ’26)':hlyTxt(o)}:{});
 const trendTxt=o=>o.dec==null?'—':o.dec<-.1?'Up':o.dec>.25?'Down':'Flat';
-const leftRow=o=>({...base(o),'Current sheets':o.v.cur,'Short of 300':o.gap,...schCols(o,[2,1,0]),'Prior schemes eligible':o.pe+'/3','Latest earlier reward':o.last,Total:o.tot});
+const visCols=o=>{
+  const a=(VIS[MODE].map&&VIS[MODE].map[o.num])||[];
+  const fmtV=x=>x?`${fmtVisDateXl(x[0])} · ${x[1]}`:'';
+  return{'Last Visit 1':fmtV(a[0]),'Last Visit 2':fmtV(a[1]),'Last Visit 3':fmtV(a[2])};
+};
+const leftRow=o=>({...base(o),'Current sheets':o.v.cur,'Short of 300':o.gap,...schCols(o,[2,1,0]),'Prior schemes eligible':o.pe+'/3','Latest earlier reward':o.last,Total:o.tot,...visCols(o)});
 const EXP={
-  cmp:{name:'1 Scheme comparison',rows:v=>[...v].sort((a,b)=>b.v.cur-a.v.cur).map(o=>({...base(o),...schCols(o,[3,2,1,0]),...archCols(o),'Prior schemes eligible':o.pe+'/3','Current status':o.st,'Pace trend':trendTxt(o),'Pace now (sheets/month)':+o.cm.toFixed(1),'Best earlier pace (sheets/month)':+o.peak.toFixed(1),Total:o.tot}))},
+  cmp:{name:'1 Scheme comparison',rows:v=>[...v].sort((a,b)=>b.v.cur-a.v.cur).map(o=>({...base(o),...schCols(o,[3,2,1,0]),...archCols(o),'Prior schemes eligible':o.pe+'/3','Current status':o.st,'Pace trend':trendTxt(o),'Pace now (sheets/month)':+o.cm.toFixed(1),'Best earlier pace (sheets/month)':+o.peak.toFixed(1),Total:o.tot,...visCols(o)}))},
   left:{name:'2 Left current scheme',rows:v=>v.filter(o=>!o.ce).sort((a,b)=>b.v.cur-a.v.cur).map(leftRow)},
   lp:{name:'3 Left, eligible earlier',rows:v=>v.filter(o=>!o.ce&&o.pe>=1).sort((a,b)=>b.pe-a.pe||b.v.cur-a.v.cur).map(leftRow)},
   la:{name:'4 Left, elig. in all earlier',rows:v=>{let r=v.filter(o=>!o.ce&&o.pe==3),g='Eligible in all 3 earlier schemes';
     if(!r.length){r=v.filter(o=>!o.ce&&o.pe==2);g='Closest group: eligible in 2 of 3 earlier (none qualified in all 3)'}
     return r.sort((a,b)=>b.tot-a.tot).map(o=>({Group:g,...leftRow(o)}))}},
-  zq:{name:'8 Zero now, never qualified',rows:v=>v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0).sort((a,b)=>priorSum(b)-priorSum(a)).map(o=>({...base(o),'Current sheets':0,...schCols(o,[2,1,0]),'Schemes with sales':nSold(o),'Total earlier sheets':priorSum(o),'Closest miss (sheets short of 1st tier)':nearGap(o),Total:o.tot}))},
-  bw:{name:'Best & worst',rows:v=>bwData(v).flatMap(x=>x.a.slice(0,BWN).map((o,i)=>({Group:x.g,Category:x.t,Rank:i+1,...base(o),Metric:x.u,Value:x.val(o),Detail:x.sub(o)})))}
+  zq:{name:'8 Zero now, never qualified',rows:v=>v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0).sort((a,b)=>priorSum(b)-priorSum(a)).map(o=>({...base(o),'Current sheets':0,...schCols(o,[2,1,0]),'Schemes with sales':nSold(o),'Total earlier sheets':priorSum(o),'Closest miss (sheets short of 1st tier)':nearGap(o),Total:o.tot,...visCols(o)}))},
+  bw:{name:'Best & worst',rows:v=>bwData(v).flatMap(x=>x.a.slice(0,BWN).map((o,i)=>({Group:x.g,Category:x.t,Rank:i+1,...base(o),Metric:x.u,Value:x.val(o),Detail:x.sub(o),...visCols(o)})))}
 };
 const EXPTABS=['cmp','left','lp','la','zq','bw'];
 const filterInfo=()=>[['Dashboard',M().p],['State',F.state.join(', ')||'All'],['City',F.city.join(', ')||'All'],['Search',F.q||'—'],[M().rep,F.sales.join(', ')||'All'],['BM',F.bm.join(', ')||'All'],['Current status',F.st||'All'],['Prior schemes eligible',F.prev===''?'Any':F.prev+' of 3'],['Eligible in',F.el.length?F.el.map(i=>SC[i].n).join(', '):'—'],...(MODE==='contractor'?[['HLY Scheme (Apr–Sep ’26)',F.hly?'Achieved only':'All']]:[]),['Reward tier',F.tier?`${SC[F.tier.si].n.replace(' (current)','')} · ${SC[F.tier.si].tiers[F.tier.ti][1]} (${tRange(SC[F.tier.si],F.tier.ti)})`:'—'],['Min current sheets',F.mn||'—'],['Max current sheets',F.mx||'—']];
@@ -2062,13 +2118,22 @@ function mkSheet(rows){if(!rows.length)rows=[{Note:`No ${M().pl} match the curre
   const ws=XLSX.utils.json_to_sheet(rows),keys=Object.keys(rows[0]);
   ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(k.length,...rows.slice(0,300).map(r=>String(r[k]??'').length))+2)}));
   ws['!autofilter']={ref:ws['!ref']};return ws}
-function doExport(which){
+async function doExport(which){
   if(!R.length)return;const v=vis(),ids=which==='all'?EXPTABS:[tab];if(!ids.every(i=>EXP[i]))return;
+  const vs=VIS[MODE];
+  let showedProg=false;
+  if(vs.configured!==false&&vs.state!=='ready'){
+    showedProg=true;progStart();$('#pfill').style.width='55%';$('#pstep').textContent='Fetching last 3 salesperson visits for export…';await paint();
+    await loadVisits(MODE,false);
+  }
   const wb=XLSX.utils.book_new();
   ids.forEach(i=>XLSX.utils.book_append_sheet(wb,mkSheet(EXP[i].rows(v)),EXP[i].name));
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Filter','Value'],['Exported',new Date().toLocaleString('en-IN')],[`${M().p} in filter`,v.length+' of '+R.length],['Data source',SRC],...filterInfo()]),'Filters applied');
+  const visNote=vs.configured===false?'Not configured (set VISITS_TURSO_URL on Worker)':vs.state==='ready'?'Included (last 3 visits per contact)':'Unavailable';
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Filter','Value'],['Exported',new Date().toLocaleString('en-IN')],[`${M().p} in filter`,v.length+' of '+R.length],['Data source',SRC],['Last 3 visits',visNote],...filterInfo()]),'Filters applied');
   const nm=which==='all'?'All_tabs':EXP[tab].name.replace(/[^\w]+/g,'_').replace(/^_|_$/g,'');
-  XLSX.writeFile(wb,`${M().filePrefix}_${nm}_${new Date().toLocaleDateString('en-CA')}.xlsx`)}
+  XLSX.writeFile(wb,`${M().filePrefix}_${nm}_${new Date().toLocaleDateString('en-CA')}.xlsx`);
+  if(showedProg)progDone();
+}
 
 /* ---- Direct PDF Export (No print dialog · Always Light Mode · Visual cards, bars, badges & logo · Real selectable text) ---- */
 const PDF_C={
@@ -2805,7 +2870,7 @@ function hdr(on){
 }
 
 async function showLogin(msg){
-  ME=null;tok.clear();R=[];Raw={};CACHE.contractor=CACHE.architect=null;$('#view').innerHTML='';$('#app').hidden=true;$('#drop').hidden=true;$('#prog').hidden=true;closeModal();hdr(false);syncModeUI();
+  ME=null;tok.clear();R=[];Raw={};CACHE.contractor=CACHE.architect=null;VIS.contractor=mkVis();VIS.architect=mkVis();$('#view').innerHTML='';$('#app').hidden=true;$('#drop').hidden=true;$('#prog').hidden=true;closeModal();hdr(false);syncModeUI();
   $('#meta').textContent='Please sign in';showOverlay('loginForm');$('#lerr').textContent=msg?'⚠ '+msg:'';
   try{const h=await (await fetch(API+'/api/health',{cache:'no-store'})).json();
     if(!h.ok)$('#lerr').textContent='⚠ '+(h.error||'The server is not ready yet.');
@@ -2856,6 +2921,7 @@ async function pull(force=true){
     const d=await api('/api/data?type='+target);
     const rows=d.architects||d.contractors||[];
     CACHE[target]={rows,credits:d.credits||[],meta:d.meta||null,scope:d.scope||'all'};
+    if(force)VIS[target]=mkVis();
     if(MODE!==target){progFail();return}
     if(!rows.length){progFail();showEmptyState();return}
     progSet(4,`Processing ${m.sl} data…`);await paint();
@@ -2867,6 +2933,57 @@ async function pull(force=true){
     if($('#app').hidden){$('#dropT').textContent='Could not load the data';$('#dropP').textContent='';$('#dropBtn').hidden=true;$('#drop').hidden=false;$('#err').textContent='⚠ '+x.message}
     else toast('⚠ '+x.message,true);
   }finally{btn.disabled=false;btn.classList.remove('spinning')}
+}
+
+/* ---- Last 3 salesperson visits loader (background auto-load + per-row detail enrichment) ---- */
+function loadVisits(target,force=false){
+  const vs=VIS[target];
+  if(!force&&(vs.state==='ready'||vs.configured===false))return Promise.resolve(vs);
+  if(!force&&vs.state==='loading'&&vs.prom)return vs.prom;
+  const cached=CACHE[target];
+  const srcRows=(cached&&cached.rows)||(MODE===target?R:[]);
+  const nums=[...new Set(srcRows.map(o=>o.num).filter(Boolean))];
+  if(!nums.length){vs.state='ready';vs.map={};return Promise.resolve(vs)}
+  vs.state='loading';
+  const prom=(async()=>{
+    try{
+      const r=await api('/api/last-visits',{method:'POST',body:{type:target,nums}});
+      vs.configured=r.configured!==false;
+      vs.map=r.visits||{};
+      vs.state=r.error?'err':'ready';
+      if(r.error&&MODE===target)toast('⚠ Visits lookup: '+r.error,true);
+    }catch(x){
+      if(x.code===401||x.code==='must_change'){vs.state='idle';return vs}
+      vs.state='err';
+    }finally{
+      vs.prom=null;
+      if(MODE===target&&!$('#app').hidden){
+        if(tab!=='ov'&&tab!=='bw')view(false);
+        const dv=$('#detVis');
+        if(dv&&$('#modal').style.display==='flex')dv.innerHTML=renderDetVisits(dv.dataset.num,target);
+      }
+    }
+    return vs;
+  })();
+  vs.prom=prom;
+  return prom;
+}
+
+async function loadVisitDetail(num,target){
+  const vs=VIS[target];
+  if(!num||vs.configured===false||vs.det[num])return;
+  try{
+    const r=await api('/api/last-visits',{method:'POST',body:{type:target,nums:[num],detail:true}});
+    if(r.configured===false){vs.configured=false;return}
+    if(r.error)return;
+    const rows=(r.visits&&r.visits[num])||[];
+    vs.det[num]=rows;
+    if(rows.length&&!vs.map[num])vs.map[num]=rows.map(x=>x.slice(0,4));
+    const dv=$('#detVis');
+    if(dv&&dv.dataset.num===num&&$('#modal').style.display==='flex'){
+      dv.innerHTML=renderDetVisits(num,target);
+    }
+  }catch(e){}
 }
 
 /* ---- Admin: update database from Excel (auto-detects type + test-row removal checkbox) ---- */
@@ -2975,7 +3092,7 @@ async function confirmUpload(){
     const body={type:p.kind,filename:p.filename,credits:cleanCredits};
     if(p.kind==='architect')body.architects=cleanRows;else body.contractors=cleanRows;
     const r=await api('/api/upload?type='+p.kind,{method:'POST',body});
-    PENDING=null;CACHE[p.kind]=null;closeModal();
+    PENDING=null;CACHE[p.kind]=null;VIS[p.kind]=mkVis();closeModal();
     if(MODE!==p.kind){MODE=p.kind;try{localStorage.setItem('rt_mode',MODE)}catch(e){}syncModeUI()}
     toast(`✓ ${m.s} database updated: ${fmt(r.count??r.contractors)} ${m.pl}${skipped?` (${skipped} test rows excluded)`:''}`);
     await pull(true);
