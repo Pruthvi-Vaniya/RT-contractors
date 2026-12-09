@@ -38,6 +38,8 @@
   --ach:#0f766e;
   --acb:rgba(13,148,136,.10);
   --ac-ring:rgba(13,148,136,.18);
+  --cur-bg:rgba(13,148,136,.038);
+  --cur-th:#eaf6f5;
   --ok:#0f766e;
   --okb:#dcfce7;
   --okt:#15803d;
@@ -68,6 +70,8 @@
   --ach:#14b8a6;
   --acb:rgba(45,212,191,.13);
   --ac-ring:rgba(45,212,191,.22);
+  --cur-bg:rgba(45,212,191,.05);
+  --cur-th:#162a35;
   --ok:#34d399;
   --okb:rgba(16,185,129,.16);
   --okt:#34d399;
@@ -92,12 +96,16 @@
   --ach:#4338ca;
   --acb:rgba(79,70,229,.10);
   --ac-ring:rgba(79,70,229,.18);
+  --cur-bg:rgba(79,70,229,.038);
+  --cur-th:#eef0fe;
 }
 :root[data-theme="dark"][data-mode="architect"]{
   --ac:#818cf8;
   --ach:#6366f1;
   --acb:rgba(129,140,248,.14);
   --ac-ring:rgba(129,140,248,.24);
+  --cur-bg:rgba(129,140,248,.06);
+  --cur-th:#1f2544;
 }
 :root[data-theme="dark"][data-mode="architect"] .logo,
 :root[data-theme="dark"][data-mode="architect"] .login-logo{
@@ -233,7 +241,7 @@ header{
   will-change:transform;
 }
 .logo{
-  height:40px;
+  height:54px;
   flex-shrink:0;
   animation:logoReveal .55s var(--ease-spring) both;
 }
@@ -920,6 +928,9 @@ tbody tr:hover td:first-child{box-shadow:inset 3px 0 0 var(--ac)}
 th.l,td.l{text-align:left}
 th.c,td.c,th.n,td.n{text-align:center}
 td.n{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500}
+th.cur-col{background:var(--cur-th);color:var(--ac);box-shadow:inset 0 -2px 0 var(--ac)}
+td.cur-col{background:var(--cur-bg);font-weight:600;color:var(--tx)}
+tbody tr:hover td.cur-col{background:var(--acb)}
 td.c .bar,td.n .bar{margin:4px auto 0}
 td small,li small{display:block;color:var(--mu);font-size:11.5px;font-weight:400;margin-top:1.5px}
 small.ok{color:var(--okt)!important;font-weight:600}
@@ -948,10 +959,6 @@ small.ok{color:var(--okt)!important;font-weight:600}
 }
 .tier-btn:hover b{color:var(--ac)!important}
 .tier-btn:active{transform:scale(.95)}
-.tier-btn.bon-btn{background:var(--acb);border-color:rgba(13,148,136,.28);color:var(--ac)}
-.tier-btn.bon-btn b{color:var(--ac)!important}
-.tier-btn.bon-btn:hover{background:var(--ac);border-color:var(--ac);color:#fff}
-.tier-btn.bon-btn:hover b{color:#fff!important}
 .kpi-link{cursor:pointer}
 .kpi-link:active{transform:scale(.98)}
 .sch-link{
@@ -1279,7 +1286,7 @@ label.chk input{width:17px;height:17px;margin:0;accent-color:var(--ac)}
   }
   .hdr-in{flex-direction:column;align-items:stretch;gap:10px}
   .brand{flex:none;gap:10px;align-items:flex-start}
-  .logo{height:34px;margin-top:1px}
+  .logo{height:44px;margin-top:0}
   .brand-txt h1{font-size:15.5px}
   #meta{font-size:11px;line-height:1.35;margin-top:2px;max-width:none}
 
@@ -1544,7 +1551,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.3 · Exact HLY Scheme · 9 Dec 2026';
+const APP_VER='v2.4 · Dual Dashboard · 9 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -1902,7 +1909,7 @@ function table(id,cols,rows,def){
 const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`;
 const cName=()=>[M().s,o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase(),'l'];
 const cSales=()=>[M().rep,o=>esc(o.sales),o=>o.sales,'l'];
-const cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],'n'];
+const cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],i===3?'n cur-col':'n'];
 const trend=o=>o.dec==null?'—':o.dec<-.1?'<span class="bd up">▲ Up</span>':o.dec>.25?'<span class="bd dn">▼ Down</span>':'<span class="bd flat">▬ Flat</span>';
 const bar=(p,c='var(--ac)')=>`<i class="bar"><b style="width:${Math.max(2,Math.min(100,p))}%;background:${c}"></b></i>`;
 
@@ -1962,7 +1969,7 @@ function vOv(v){
       <p class="lbl" style="margin:10px 0 0">Click any scheme row to open it in Scheme comparison. Schemes run for different lengths (${MO.toFixed(1)} / 9 / 6 / 3 months), so sheets per month is the fair comparison.</p>
     </div>
     <div class="card"><h3>Reward tier breakdown (exact tier per ${m.sl})</h3>
-      ${[3,2,1,0].map(i=>{const s=SC[i];const bonRow=(i===3&&!isArch)?`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpBonanza()" title="${HAS_HLY?'View contractors achieved in HLY Scheme (1 Apr – 30 Sep ’26)':'Re-upload Excel to activate exact HLY SCHEME column'}">${HAS_HLY?'Half-yearly scheme (Apr–Sep ’26)':'Half-yearly scheme (proxy — re-upload Excel)'}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><button type="button" class="bd flat tier-btn bon-btn" onclick="jumpBonanza()" title="Click to view all ${fmt(bon)} achieved contractors in Scheme comparison">Achieved (400 in Apr–Sep): <b style="margin-left:4px">${fmt(bon)}</b></button></div></div>`:'';return`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpScheme(${i})" title="Filter by ${esc(s.n)} in Scheme comparison">${s.n}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map((t,ti)=>`<button type="button" class="bd flat tier-btn" onclick="jumpTier(${i},${ti})" title="View ${esc(t[1])} (${tRange(s,ti)}) ${m.pl} in Scheme comparison">${t[1]} (${tRange(s,ti)}): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>tIdx(s,o.v[s.k])===ti).length}</b></button>`).join('')}</div></div>${bonRow}`}).join('')}
+      ${[3,2,1,0].map(i=>{const s=SC[i];const bonRow=(i===3&&!isArch)?`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpBonanza()" title="${HAS_HLY?'View contractors achieved in HLY Scheme (1 Apr – 30 Sep ’26)':'Re-upload Excel to activate exact HLY SCHEME column'}">${HAS_HLY?'Half-yearly scheme (Apr–Sep ’26)':'Half-yearly scheme (proxy — re-upload Excel)'}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><button type="button" class="bd flat tier-btn" onclick="jumpBonanza()" title="Click to view all ${fmt(bon)} achieved contractors in Scheme comparison">Achieved (400 in Apr–Sep): <b style="margin-left:4px;color:var(--tx)">${fmt(bon)}</b></button></div></div>`:'';return`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpScheme(${i})" title="Filter by ${esc(s.n)} in Scheme comparison">${s.n}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map((t,ti)=>`<button type="button" class="bd flat tier-btn" onclick="jumpTier(${i},${ti})" title="View ${esc(t[1])} (${tRange(s,ti)}) ${m.pl} in Scheme comparison">${t[1]} (${tRange(s,ti)}): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>tIdx(s,o.v[s.k])===ti).length}</b></button>`).join('')}</div></div>${bonRow}`}).join('')}
     </div>
   </div>
   <div class="g2">
@@ -2307,7 +2314,7 @@ function pdfBuildOv(doc,v,y,painted){
     funnelLayout.push({name:pdfTxt(s.n),pills,rows:prow+1});
     if(i===3&&!isArch){
       const bLbl='Achieved (400 in Apr-Sep): ',bCnt=fmt(bon),bW=doc.getTextWidth(bLbl)+doc.getTextWidth(bCnt)+5.4;
-      funnelLayout.push({name:HAS_HLY?"Half-yearly scheme (Apr-Sep '26)":'Half-yearly scheme (proxy)',pills:[{x:0,row:0,w:bW,lbl:bLbl,cntTxt:bCnt,accent:true}],rows:1});
+      funnelLayout.push({name:HAS_HLY?"Half-yearly scheme (Apr-Sep '26)":'Half-yearly scheme (proxy)',pills:[{x:0,row:0,w:bW,lbl:bLbl,cntTxt:bCnt}],rows:1});
     }
   });
   const rightH=11+funnelLayout.reduce((a,f)=>a+4.6+f.rows*5.4+2.2,0);
@@ -2514,16 +2521,19 @@ function pdfBuildTableTab(doc,id,v,y,painted){
     return pdfTxt(c.val(o));
   }));
 
+  const curFill=MODE==='architect'?[246,247,255]:[244,251,250];
+  const curHeadFill=MODE==='architect'?[238,240,254]:[234,246,245];
   const colStyles={};
   cols.forEach((c,i)=>{
     colStyles[i]={cellWidth:c.w,halign:c.align||'center'};
     if(c.bold)colStyles[i].fontStyle='bold';
+    if(c.type==='sch'&&c.si===3)colStyles[i].fillColor=curFill;
   });
 
   doc.autoTable({
     startY:y,
     margin:{top:18.5,bottom:12,left:10,right:10},
-    head:[cols.map(c=>({content:c.h,styles:{halign:c.align||'center'}}))],
+    head:[cols.map(c=>({content:c.h,styles:{halign:c.align||'center',...(c.type==='sch'&&c.si===3?{fillColor:curHeadFill,textColor:PDF_C.ac}:{})}}))],
     body:body.length?body:[[{content:`No ${M().pl} match the current filters`,colSpan:cols.length,styles:{halign:'center',textColor:PDF_C.mu,cellPadding:8}}]],
     theme:'grid',
     styles:{font:'helvetica',fontSize:7.4,minCellHeight:9.8,valign:'middle',cellPadding:{top:1.8,right:2.4,bottom:1.8,left:2.4},textColor:PDF_C.tx,fillColor:PDF_C.card,lineColor:PDF_C.bd,lineWidth:0.2},
