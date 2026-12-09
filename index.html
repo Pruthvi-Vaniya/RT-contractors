@@ -948,6 +948,12 @@ small.ok{color:var(--okt)!important;font-weight:600}
 }
 .tier-btn:hover b{color:var(--ac)!important}
 .tier-btn:active{transform:scale(.95)}
+.tier-btn.bon-btn{background:var(--acb);border-color:rgba(13,148,136,.28);color:var(--ac)}
+.tier-btn.bon-btn b{color:var(--ac)!important}
+.tier-btn.bon-btn:hover{background:var(--ac);border-color:var(--ac);color:#fff}
+.tier-btn.bon-btn:hover b{color:#fff!important}
+.kpi-link{cursor:pointer}
+.kpi-link:active{transform:scale(.98)}
 .sch-link{
   display:inline-flex;align-items:center;gap:5px;background:none;border:0;padding:2px 4px;margin-left:-4px;
   border-radius:6px;cursor:pointer;font-family:var(--font-disp);font-weight:700;font-size:12.5px;
@@ -1538,7 +1544,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.1 · Dual Dashboard · 8 Dec 2026';
+const APP_VER='v2.3 · Exact HLY Scheme · 9 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -1554,7 +1560,7 @@ const MODES={
 let MODE=(()=>{try{return localStorage.getItem('rt_mode')==='architect'?'architect':'contractor'}catch(e){return'contractor'}})();
 const M=()=>MODES[MODE];
 const CACHE={contractor:null,architect:null};
-let R=[],Raw={},tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null},sortS={},lastCnt=-1;
+let R=[],Raw={},HAS_HLY=false,tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null,hly:false},sortS={},lastCnt=-1;
 
 function syncModeUI(){
   const m=M();
@@ -1680,7 +1686,7 @@ function parseWorkbook(buf,expectedMode){
       };
     });
   }else{
-    const C={name:f(/contractors? name/),num:f(/^number/),state:f(/^state/),city:f(/^city/),sales:f(/^sales person/),bm:f(/^bm$/),t24:f(/^till/),h1:f(/^jan 25/),h2:f(/^jul-25 to mar-26/),cur:f(/^scan sheet/),l7:f(/last 7/),tot:f(/^total sheet/)};
+    const C={name:f(/contractors? name/),num:f(/^number/),state:f(/^state/),city:f(/^city/),sales:f(/^sales person/),bm:f(/^bm$/),t24:f(/^till/),h1:f(/^jan 25/),h2:f(/^jul-25 to mar-26/),cur:f(/^scan sheet/),hly:f(/^hly\b|half[\s-]*year/),l7:f(/last 7/),tot:f(/^total sheet/)};
     const miss=['name','num','t24','h1','h2','cur'].filter(k=>C[k]<0);
     if(miss.length)throw new Error('Missing Contractor columns: '+miss.join(', '));
     parsed=rows.slice(hi+1).filter(r=>r[C.name]&&r[C.num]&&key(r[C.num])).map(r=>{
@@ -1689,8 +1695,15 @@ function parseWorkbook(buf,expectedMode){
       const sales=C.sales<0?'':cleanVal(r[C.sales]);
       const name=String(r[C.name]).trim().replace(/\s+/g,' ');
       const v={};SC.forEach(s=>v[s.k]=Math.round(+r[C[s.k]])||0);
+      let hly='';
+      if(C.hly>=0&&r[C.hly]!=null&&r[C.hly]!==''){
+        const rawH=cleanVal(r[C.hly]);
+        if(/^achieved$/i.test(rawH))hly='ACHIEVED';
+        else if(rawH!==''&&Number.isFinite(+rawH))hly=String(Math.max(0,Math.round(+rawH)));
+        else hly=rawH;
+      }
       return{
-        name,num:key(r[C.num]),sales,bm,city,state,t24:v.t24,h1:v.h1,h2:v.h2,cur:v.cur,
+        name,num:key(r[C.num]),sales,bm,city,state,t24:v.t24,h1:v.h1,h2:v.h2,cur:v.cur,hly,
         l7:C.l7<0?0:Math.round(+r[C.l7])||0,
         tot:Math.round((C.tot>=0&&+r[C.tot])||SC.reduce((a,s)=>a+v[s.k],0)),
         isTest:isTestRow(name,sales,bm)
@@ -1700,6 +1713,8 @@ function parseWorkbook(buf,expectedMode){
   if(!parsed.length)throw new Error(`No ${detected} rows found.`);
   const seen={},dups=new Set();parsed.forEach(c=>{seen[c.num]?dups.add(c.num):seen[c.num]=1});
   const tests=parsed.filter(c=>c.isTest);
+  const hlyHas=detected==='contractor'&&parsed.some(c=>c.hly);
+  const hlyAch=hlyHas?parsed.filter(c=>!c.isTest&&/^achieved$/i.test(c.hly)).length:0;
   return{
     kind:detected,
     rows:parsed,
@@ -1709,6 +1724,8 @@ function parseWorkbook(buf,expectedMode){
       fromMap,
       dups:[...dups],
       tests,
+      hlyHas,
+      hlyAch,
       bms:new Set(parsed.filter(c=>!c.isTest).map(c=>c.bm).filter(Boolean)).size
     }
   };
@@ -1721,10 +1738,14 @@ function build(cons,credits,meta,scope,kind){
   R=cons.map(c=>{
     const rep=cleanVal(c.handler??c.sales)||'—';
     const bm=cleanVal(c.bm)||'—';
+    const hly=cleanVal(c.hly);
+    const hlyEl=/^achieved$/i.test(hly);
+    const hlyRem=(!hlyEl&&hly!==''&&Number.isFinite(+hly))?Math.max(0,Math.round(+hly)):null;
     const o={
       name:c.name,num:c.num,sales:rep,bm,city:c.city||'',state:c.state||'',
       v:{t24:c.t24||0,h1:c.h1||0,h2:c.h2||0,cur:c.cur||0},
-      ply:c.ply||0,fd:c.fd||0,tot_fd:c.tot_fd||0,cons_h1:c.cons_h1||0,cons_h2:c.cons_h2||0
+      ply:c.ply||0,fd:c.fd||0,tot_fd:c.tot_fd||0,cons_h1:c.cons_h1||0,cons_h2:c.cons_h2||0,
+      hly,hlyEl,hlyRem
     };
     o.tot=c.tot||SC.reduce((a,s)=>a+o.v[s.k],0);o.l7=c.l7||0;
     o.el=SC.map(s=>o.v[s.k]>=s.tiers[0][0]);o.pe=o.el.slice(0,3).filter(Boolean).length;o.ce=o.el[3];
@@ -1734,11 +1755,12 @@ function build(cons,credits,meta,scope,kind){
     o.best=Math.max(o.v.t24,o.v.h1,o.v.h2);o.raw=Raw[o.num]||[];return o;
   });
   R.forEach((o,i)=>o.idx=i);
+  HAS_HLY=(kind||MODE)==='contractor'&&R.some(o=>o.hly!=='');
   const when=meta&&meta.uploaded_at?new Date(meta.uploaded_at*1000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}):'';
   SRC='Database'+(when?' · updated '+when:'');
   const credPart=(MODE==='contractor'||credits.length)?` · ${credits.length} manual credits`:'';
   $('#meta').textContent=`${R.length} ${m.pl}${scope==='own'?' (your BM)':''}${credPart} · ${MO.toFixed(1)} mo pace`+(meta?` · updated ${when} by ${meta.username}`:'');
-  F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null};
+  F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null,hly:false};
   lastCnt=-1;
   $('#drop').hidden=true;$('#app').hidden=false;$('#err').textContent='';
   filters();tabs();view(true);
@@ -1763,6 +1785,7 @@ function filters(){
       <select aria-label="Prior schemes eligible" onchange="F.prev=this.value;view()">${pv}</select>
       <span class="lbl">Eligible in:</span>
       ${[3,2,1,0].map(i=>`<span class="chip${F.el.includes(i)?' on':''}" onclick="chip(${i},this)">${SC[i].n.replace(' (current)','')}</span>`).join('')}
+      ${MODE==='contractor'?`<span class="chip${F.hly?' on':''}" onclick="chipHly(this)" title="${HAS_HLY?'Filter by HLY SCHEME = ACHIEVED (400 sheets between 1 Apr – 30 Sep ’26)':'Re-upload Excel to read HLY SCHEME column (temporary 400+ proxy)'}">HLY (Apr–Sep ’26)</span>`:''}
       ${F.tier?`<span class="tier-pill" onclick="clearTier()" title="Click to remove tier criteria filter">${esc(SC[F.tier.si].n.replace(' (current)',''))} · ${esc(SC[F.tier.si].tiers[F.tier.ti][1])} (${tRange(SC[F.tier.si],F.tier.ti)}) <b>×</b></span>`:''}
       <span id="cnt"></span>
     </div>`;
@@ -1774,19 +1797,28 @@ function chip(i,el){
   if(a<0){F.el.push(i)}else{F.el.splice(a,1);if(F.tier&&F.tier.si===i){F.tier=null;filters();view();return}}
   el.classList.toggle('on');view();
 }
+const isHlyAch=o=>HAS_HLY?o.hlyEl:o.v.cur>=400;
+const hlyTxt=o=>o.hlyEl?'Achieved':o.hlyRem!=null?`${fmt(o.hlyRem)} short`:(o.hly||'—');
+function chipHly(el){F.hly=!F.hly;el.classList.toggle('on',F.hly);view()}
 function clearTier(){F.tier=null;filters();view()}
 function jumpScheme(si){
-  F.el=[si];F.mn='';F.mx='';F.tier=null;F.st='';F.prev='';
+  F.el=[si];F.mn='';F.mx='';F.tier=null;F.hly=false;F.st='';F.prev='';
   sortS.cmp={i:5-si,d:-1};
   tab='cmp';filters();tabs();view(true);
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function jumpTier(si,ti){
   const s=SC[si],lo=s.tiers[ti][0],hi=ti<s.tiers.length-1?s.tiers[ti+1][0]-1:null;
-  F.el=[si];F.st='';F.prev='';
+  F.el=[si];F.hly=false;F.st='';F.prev='';
   if(si===3){F.mn=String(lo);F.mx=hi!=null?String(hi):'';F.tier=null}
   else{F.mn='';F.mx='';F.tier={si,ti}}
   sortS.cmp={i:5-si,d:-1};
+  tab='cmp';filters();tabs();view(true);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function jumpBonanza(){
+  F.el=[];F.st='';F.prev='';F.mn='';F.mx='';F.tier=null;F.hly=true;
+  sortS.cmp={i:2,d:-1};
   tab='cmp';filters();tabs();view(true);
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1842,7 +1874,7 @@ function animNums(){
   });
 }
 
-const vis=()=>R.filter(o=>(!F.q||(o.name+o.num).toLowerCase().includes(F.q.toLowerCase()))&&(!F.state.length||F.state.includes(o.state))&&(!F.city.length||F.city.includes(o.city))&&(!F.sales.length||F.sales.includes(o.sales))&&(!F.bm.length||F.bm.includes(o.bm))&&(!F.st||o.st===F.st)&&(F.prev===''||o.pe==F.prev)&&F.el.every(i=>o.el[i])&&(F.mn===''||o.v.cur>=+F.mn)&&(F.mx===''||o.v.cur<=+F.mx)&&(!F.tier||tIdx(SC[F.tier.si],o.v[SC[F.tier.si].k])===F.tier.ti));
+const vis=()=>R.filter(o=>(!F.q||(o.name+o.num).toLowerCase().includes(F.q.toLowerCase()))&&(!F.state.length||F.state.includes(o.state))&&(!F.city.length||F.city.includes(o.city))&&(!F.sales.length||F.sales.includes(o.sales))&&(!F.bm.length||F.bm.includes(o.bm))&&(!F.st||o.st===F.st)&&(F.prev===''||o.pe==F.prev)&&F.el.every(i=>o.el[i])&&(F.mn===''||o.v.cur>=+F.mn)&&(F.mx===''||o.v.cur<=+F.mx)&&(!F.tier||tIdx(SC[F.tier.si],o.v[SC[F.tier.si].k])===F.tier.ti)&&(!F.hly||isHlyAch(o)));
 
 function view(animate){
   const v=vis();
@@ -1874,9 +1906,12 @@ const cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">$
 const trend=o=>o.dec==null?'—':o.dec<-.1?'<span class="bd up">▲ Up</span>':o.dec>.25?'<span class="bd dn">▼ Down</span>':'<span class="bd flat">▬ Flat</span>';
 const bar=(p,c='var(--ac)')=>`<i class="bar"><b style="width:${Math.max(2,Math.min(100,p))}%;background:${c}"></b></i>`;
 
+const hlyBadge=o=>o.hlyEl?'<span class="bd Achieved">Achieved</span>':o.hlyRem!=null?`<span class="lbl">${fmt(o.hlyRem)} short</span>`:esc(o.hly||'—');
+const hlySort=o=>o.hlyEl?1e9:(o.hlyRem!=null?-o.hlyRem:-1e9);
 function vCmp(v){
-  const cols=[cName(),cSales(),cS(3),cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Current',badge,o=>o.v.cur,'n'],['Pace trend',trend,o=>o.dec==null?9:o.dec,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
-  return`<p class="sum">Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`<b>${v.filter(o=>o.el[i]).length}</b> in ${SC[i].n}`).join(' · ')}. “Pace trend” compares current sheets/month with the best earlier monthly pace. Click a row for full details.</p>`+table('cmp',cols,v,{i:7,d:-1});
+  const cols=[cName(),cSales(),cS(3),cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Current',badge,o=>o.v.cur,'n'],...(HAS_HLY?[['HLY (Apr–Sep)',hlyBadge,hlySort,'c']]:[]),['Pace trend',trend,o=>o.dec==null?9:o.dec,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
+  const hlySum=HAS_HLY?` · <b>${v.filter(o=>o.hlyEl).length}</b> in HLY (Apr–Sep ’26)`:'';
+  return`<p class="sum">Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`<b>${v.filter(o=>o.el[i]).length}</b> in ${SC[i].n}`).join(' · ')}${hlySum}. “Pace trend” compares current sheets/month with the best earlier monthly pace. Click a row for full details.</p>`+table('cmp',cols,v,{i:7,d:-1});
 }
 const getLeftCols=()=>[cName(),cSales(),['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n']];
 function vLeft(v){const r=v.filter(o=>!o.ce);return`<p class="sum"><b>${r.length}</b> ${M().pl} have not reached 300 sheets in the current scheme (<b>${r.filter(o=>o.v.cur==0).length}</b> with zero sheets, <b>${r.filter(o=>o.v.cur>0).length}</b> started but below 300).</p>`+table('left',getLeftCols(),r,{i:2,d:-1})}
@@ -1909,7 +1944,7 @@ function vOv(v){
   const sch=[3,2,1,0].map(i=>{const s=SC[i];return{i,s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)}}),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
   const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
   const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
-  dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
+  dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(isHlyAch).length,afterSep400=HAS_HLY?v.filter(o=>o.v.cur>=400&&!o.hlyEl).length:0;
   const plySum=isArch?v.reduce((a,o)=>a+o.ply,0):0,fdSum=isArch?v.reduce((a,o)=>a+o.fd,0):0,fdCnt=isArch?v.filter(o=>o.fd>0).length:0,tfdSum=isArch?v.reduce((a,o)=>a+o.tot_fd,0):0;
   const sheetsSub=isArch&&(plySum||fdSum)?`Current sheets · ${fmt(plySum)} ply + ${fmt(fdSum)} FD (${fmt(Math.round(cs/MO))}/mo)`:`Current-scheme sheets (${fmt(Math.round(cs/MO))}/month)`;
   return`<div class="grid">
@@ -1918,7 +1953,7 @@ function vOv(v){
     <div class="card kpi"><b data-val="${v.length-ach}" style="color:var(--bad)">${fmt(v.length-ach)}</b><span>Left from current scheme</span></div>
     <div class="card kpi"><b data-val="${ret}" data-sfx="%">${ret}%</b><span>Retention: ${p3.length} eligible in Jul ’25–Mar ’26 → now</span></div>
     <div class="card kpi"><b data-val="${cs}" style="color:var(--ac)">${fmt(cs)}</b><span>${sheetsSub}</span></div>
-    ${isArch?'':`<div class="card kpi"><b data-val="${bon}">${fmt(bon)}</b><span>At 400+ sheets (Half-yearly bonanza proxy)</span></div>`}
+    ${isArch?'':`<div class="card kpi kpi-link" onclick="jumpBonanza()" title="${HAS_HLY?'View contractors with HLY SCHEME = ACHIEVED (1 Apr – 30 Sep ’26)':'Re-upload Excel to read exact HLY SCHEME column (temporary 400+ proxy)'}"><b data-val="${bon}">${fmt(bon)}</b><span>${HAS_HLY?'Achieved in HLY Scheme (Apr–Sep ’26)':'At 400+ sheets (HLY proxy — re-upload Excel)'}</span></div>`}
   </div>
   <div class="g2">
     <div class="card"><h3>Scheme-by-scheme comparison</h3>
@@ -1927,7 +1962,7 @@ function vOv(v){
       <p class="lbl" style="margin:10px 0 0">Click any scheme row to open it in Scheme comparison. Schemes run for different lengths (${MO.toFixed(1)} / 9 / 6 / 3 months), so sheets per month is the fair comparison.</p>
     </div>
     <div class="card"><h3>Reward tier breakdown (exact tier per ${m.sl})</h3>
-      ${[3,2,1,0].map(i=>{const s=SC[i];return`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpScheme(${i})" title="Filter by ${esc(s.n)} in Scheme comparison">${s.n}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map((t,ti)=>`<button type="button" class="bd flat tier-btn" onclick="jumpTier(${i},${ti})" title="View ${esc(t[1])} (${tRange(s,ti)}) ${m.pl} in Scheme comparison">${t[1]} (${tRange(s,ti)}): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>tIdx(s,o.v[s.k])===ti).length}</b></button>`).join('')}</div></div>`}).join('')}
+      ${[3,2,1,0].map(i=>{const s=SC[i];const bonRow=(i===3&&!isArch)?`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpBonanza()" title="${HAS_HLY?'View contractors achieved in HLY Scheme (1 Apr – 30 Sep ’26)':'Re-upload Excel to activate exact HLY SCHEME column'}">${HAS_HLY?'Half-yearly scheme (Apr–Sep ’26)':'Half-yearly scheme (proxy — re-upload Excel)'}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><button type="button" class="bd flat tier-btn bon-btn" onclick="jumpBonanza()" title="Click to view all ${fmt(bon)} achieved contractors in Scheme comparison">Achieved (400 in Apr–Sep): <b style="margin-left:4px">${fmt(bon)}</b></button></div></div>`:'';return`<div style="margin-bottom:10px"><button type="button" class="sch-link" onclick="jumpScheme(${i})" title="Filter by ${esc(s.n)} in Scheme comparison">${s.n}<span class="arr">→</span></button><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px">${s.tiers.map((t,ti)=>`<button type="button" class="bd flat tier-btn" onclick="jumpTier(${i},${ti})" title="View ${esc(t[1])} (${tRange(s,ti)}) ${m.pl} in Scheme comparison">${t[1]} (${tRange(s,ti)}): <b style="margin-left:4px;color:var(--tx)">${v.filter(o=>tIdx(s,o.v[s.k])===ti).length}</b></button>`).join('')}</div></div>${bonRow}`}).join('')}
     </div>
   </div>
   <div class="g2">
@@ -1938,7 +1973,7 @@ function vOv(v){
         <li>Top 5 ${m.pl} deliver <b>${cs?Math.round(t5/cs*100):0}%</b> of current-scheme sheets — concentration risk.</li>
         ${isArch?`<li><b>${fdCnt}</b> architects ordered Flush Doors in the current scheme (<b>${fmt(fdSum)}</b> current · <b>${fmt(tfdSum)}</b> lifetime total).</li>`:''}
         <li><b>${inact}</b> ${m.pl} have sheets recorded only before the current schemes.</li>
-        ${isArch?'':`<li>Half-yearly bonanza (400+ sheets till 30 Sep ’26) can’t be date-split from the summary, so 400+ current sheets is used as a proxy.</li>`}
+        ${isArch?'':(HAS_HLY?`<li><b>${fmt(bon)}</b> contractors achieved the Half-Yearly Scheme (400+ sheets between 1 Apr ’26 and 30 Sep ’26, per HLY SCHEME column)${afterSep400?` — <b>${fmt(afterSep400)}</b> others crossed 400 sheets after 30 Sep ’26`:''}.</li>`:`<li>Re-upload your Contractor Excel to activate exact <b>HLY SCHEME</b> (1 Apr–30 Sep ’26) tracking; currently using 400+ current sheets as a temporary proxy.</li>`)}
       </ul>
     </div>
     <div class="card allow-split"><h3>${m.rep} performance (current scheme)</h3>
@@ -1956,13 +1991,14 @@ function det(i){
   const consParts=[];
   if(o.cons_h1)consParts.push(`Jan–Jun ’25: <b>${fmt(o.cons_h1)}</b>`);
   if(o.cons_h2)consParts.push(`Jul ’25–Mar ’26: <b>${fmt(o.cons_h2)}</b>`);
+  const hlyCard=(!isArch&&HAS_HLY)?`<div class="sc" style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><small class="lbl">Half-yearly scheme (1 Apr ’26 – 30 Sep ’26 · 400 sheets)</small><div style="margin-top:3px;font-size:13px">${o.hlyEl?'<b>Qualified</b> — achieved 400+ sheets within date range':o.hlyRem!=null?`Short by <b>${fmt(o.hlyRem)}</b> sheets as of 30 Sep ’26`:(esc(o.hly)||'Not achieved')}</div></div><span class="bd ${o.hlyEl?'Achieved':'No'}">${o.hlyEl?'Achieved':'Not achieved'}</span></div>`:'';
   const archExtra=isArch?`
     <div class="prod-row">
       <div class="prod-box"><span>Current Plywood</span><b>${fmt(o.ply)}</b></div>
       <div class="prod-box"><span>Current Flush Door</span><b>${fmt(o.fd)}</b></div>
       <div class="prod-box"><span>Total Flush Door (Lifetime)</span><b>${fmt(o.tot_fd)}</b></div>
     </div>
-    ${consParts.length?`<div class="note">Sheets considered in prior scheme adjustment: ${consParts.join(' · ')}</div>`:''}`:'';
+    ${consParts.length?`<div class="note">Sheets considered in prior scheme adjustment: ${consParts.join(' · ')}</div>`:''}`:hlyCard;
   const l7Part=isArch?'':` · Last 7 days <b>${o.l7}</b>`;
   const credBlock=(!isArch||o.raw.length)?`<h3>Manual credit / scan-issue history (${o.raw.length})</h3>
     ${o.raw.length?`<div class="tw"><table style="min-width:600px"><thead><tr><th class="c">Sheet</th><th class="c">Date</th><th class="c">Sheets</th><th class="c">Points</th><th class="c">Remark</th><th class="c">Handled by</th></tr></thead><tbody>${o.raw.map(r=>`<tr style="cursor:default"><td class="c">${esc(r.sh)}</td><td class="c">${dt(r.d)}</td><td class="n">${r.s}</td><td class="n">${esc(r.p)}</td><td class="c trunc">${esc(r.rm)}</td><td class="c">${esc(r.g)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="lbl">No manual credit records matched this phone number.</p>'}`:'';
@@ -2000,7 +2036,7 @@ const BWN=Infinity;
 const rewardTxt=(i,o)=>o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible';
 const base=o=>{const m=M();return{[m.s]:o.name,Number:o.num,State:o.state,City:o.city,[m.rep]:o.sales,BM:o.bm}};
 const schCols=(o,idx)=>{const r={};idx.forEach(i=>{r[SC[i].n+' – sheets']=o.v[SC[i].k];r[SC[i].n+' – reward']=rewardTxt(i,o)});return r};
-const archCols=o=>MODE==='architect'?{'Plywood (current)':o.ply,'Flush Door (current)':o.fd,'Total Flush Door':o.tot_fd}:{};
+const archCols=o=>MODE==='architect'?{'Plywood (current)':o.ply,'Flush Door (current)':o.fd,'Total Flush Door':o.tot_fd}:(HAS_HLY?{'HLY Scheme (Apr–Sep ’26)':hlyTxt(o)}:{});
 const trendTxt=o=>o.dec==null?'—':o.dec<-.1?'Up':o.dec>.25?'Down':'Flat';
 const leftRow=o=>({...base(o),'Current sheets':o.v.cur,'Short of 300':o.gap,...schCols(o,[2,1,0]),'Prior schemes eligible':o.pe+'/3','Latest earlier reward':o.last,Total:o.tot});
 const EXP={
@@ -2014,7 +2050,7 @@ const EXP={
   bw:{name:'Best & worst',rows:v=>bwData(v).flatMap(x=>x.a.slice(0,BWN).map((o,i)=>({Group:x.g,Category:x.t,Rank:i+1,...base(o),Metric:x.u,Value:x.val(o),Detail:x.sub(o)})))}
 };
 const EXPTABS=['cmp','left','lp','la','zq','bw'];
-const filterInfo=()=>[['Dashboard',M().p],['State',F.state.join(', ')||'All'],['City',F.city.join(', ')||'All'],['Search',F.q||'—'],[M().rep,F.sales.join(', ')||'All'],['BM',F.bm.join(', ')||'All'],['Current status',F.st||'All'],['Prior schemes eligible',F.prev===''?'Any':F.prev+' of 3'],['Eligible in',F.el.length?F.el.map(i=>SC[i].n).join(', '):'—'],['Reward tier',F.tier?`${SC[F.tier.si].n.replace(' (current)','')} · ${SC[F.tier.si].tiers[F.tier.ti][1]} (${tRange(SC[F.tier.si],F.tier.ti)})`:'—'],['Min current sheets',F.mn||'—'],['Max current sheets',F.mx||'—']];
+const filterInfo=()=>[['Dashboard',M().p],['State',F.state.join(', ')||'All'],['City',F.city.join(', ')||'All'],['Search',F.q||'—'],[M().rep,F.sales.join(', ')||'All'],['BM',F.bm.join(', ')||'All'],['Current status',F.st||'All'],['Prior schemes eligible',F.prev===''?'Any':F.prev+' of 3'],['Eligible in',F.el.length?F.el.map(i=>SC[i].n).join(', '):'—'],...(MODE==='contractor'?[['HLY Scheme (Apr–Sep ’26)',F.hly?'Achieved only':'All']]:[]),['Reward tier',F.tier?`${SC[F.tier.si].n.replace(' (current)','')} · ${SC[F.tier.si].tiers[F.tier.ti][1]} (${tRange(SC[F.tier.si],F.tier.ti)})`:'—'],['Min current sheets',F.mn||'—'],['Max current sheets',F.mx||'—']];
 function mkSheet(rows){if(!rows.length)rows=[{Note:`No ${M().pl} match the current filters`}];
   const ws=XLSX.utils.json_to_sheet(rows),keys=Object.keys(rows[0]);
   ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(k.length,...rows.slice(0,300).map(r=>String(r[k]??'').length))+2)}));
@@ -2227,7 +2263,7 @@ function pdfBuildOv(doc,v,y,painted){
   const sch=[3,2,1,0].map(i=>{const s=SC[i];return{s,p:v.filter(o=>o.v[s.k]>0).length,e:v.filter(o=>o.el[i]).length,t:v.reduce((a,o)=>a+o.v[s.k],0)}}),mxT=Math.max(1,...sch.map(x=>x.t/x.s.m));
   const sp={};v.forEach(o=>{const x=sp[o.sales]=sp[o.sales]||{n:o.sales,c:0,cur:0,ach:0,left:0};x.c++;x.cur+=o.v.cur;o.ce?x.ach++:x.left++});
   const top=[...v].sort((a,b)=>b.v.cur-a.v.cur),t5=top.slice(0,5).reduce((a,o)=>a+o.v.cur,0),near=v.filter(o=>o.v.cur>=200&&o.v.cur<300).sort((a,b)=>b.v.cur-a.v.cur),
-    dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(o=>o.v.cur>=400).length;
+    dorm=v.filter(o=>o.pe>=1&&o.v.cur==0).length,inact=v.filter(o=>o.tot>0&&SC.every(s=>!o.v[s.k])).length,bon=v.filter(isHlyAch).length,afterSep400=HAS_HLY?v.filter(o=>o.v.cur>=400&&!o.hlyEl).length:0;
   const plySum=isArch?v.reduce((a,o)=>a+o.ply,0):0,fdSum=isArch?v.reduce((a,o)=>a+o.fd,0):0,fdCnt=isArch?v.filter(o=>o.fd>0).length:0,tfdSum=isArch?v.reduce((a,o)=>a+o.tot_fd,0):0;
   const sheetsSub=isArch&&(plySum||fdSum)?`Current sheets · ${fmt(plySum)} ply + ${fmt(fdSum)} FD (${fmt(Math.round(cs/MO))}/mo)`:`Current-scheme sheets (${fmt(Math.round(cs/MO))}/month)`;
 
@@ -2239,7 +2275,7 @@ function pdfBuildOv(doc,v,y,painted){
     {v:ret+'%',l:`Retention: ${p3.length} eligible in Jul '25-Mar '26 -> now`,c:PDF_C.tx,bar:PDF_C.ac},
     {v:fmt(cs),l:sheetsSub,c:PDF_C.ac,bar:PDF_C.ac}
   ];
-  if(!isArch)kpis.push({v:fmt(bon),l:'At 400+ sheets (Half-yearly bonanza proxy)',c:PDF_C.tx,bar:PDF_C.ac});
+  if(!isArch)kpis.push({v:fmt(bon),l:HAS_HLY?"Achieved in HLY Scheme (Apr-Sep '26)":'At 400+ sheets (HLY proxy)',c:PDF_C.tx,bar:PDF_C.ac});
   const gap=3,kw=(277-gap*(kpis.length-1))/kpis.length,kh=21.5;
   kpis.forEach((k,i)=>{
     const kx=10+i*(kw+gap);
@@ -2257,7 +2293,8 @@ function pdfBuildOv(doc,v,y,painted){
   const cw=136.5,rx=10+cw+4;
   // Pre-measure Reward Tier Funnel height
   doc.setFontSize(6.6);
-  const funnelLayout=[3,2,1,0].map(i=>{const s=SC[i];
+  const funnelLayout=[];
+  [3,2,1,0].forEach(i=>{const s=SC[i];
     const pills=[];let px=0,prow=0;
     s.tiers.forEach((t,ti)=>{
       const cnt=v.filter(o=>tIdx(s,o.v[s.k])===ti).length;
@@ -2267,7 +2304,11 @@ function pdfBuildOv(doc,v,y,painted){
       pills.push({x:px,row:prow,w:pw,lbl,cntTxt});
       px+=pw+1.8;
     });
-    return{name:pdfTxt(s.n),pills,rows:prow+1};
+    funnelLayout.push({name:pdfTxt(s.n),pills,rows:prow+1});
+    if(i===3&&!isArch){
+      const bLbl='Achieved (400 in Apr-Sep): ',bCnt=fmt(bon),bW=doc.getTextWidth(bLbl)+doc.getTextWidth(bCnt)+5.4;
+      funnelLayout.push({name:HAS_HLY?"Half-yearly scheme (Apr-Sep '26)":'Half-yearly scheme (proxy)',pills:[{x:0,row:0,w:bW,lbl:bLbl,cntTxt:bCnt,accent:true}],rows:1});
+    }
   });
   const rightH=11+funnelLayout.reduce((a,f)=>a+4.6+f.rows*5.4+2.2,0);
   const leftH=11+6.2+4*10.2+9;
@@ -2319,12 +2360,12 @@ function pdfBuildOv(doc,v,y,painted){
     fy+=1.8;
     f.pills.forEach(p=>{
       const px=rx+4+p.x,py=fy+p.row*5.4;
-      doc.setFillColor(...PDF_C.flatb);doc.setDrawColor(...PDF_C.bd);doc.setLineWidth(0.18);
+      doc.setFillColor(...(p.accent?PDF_C.acb:PDF_C.flatb));doc.setDrawColor(...(p.accent?PDF_C.ac:PDF_C.bd));doc.setLineWidth(0.18);
       doc.roundedRect(px,py,p.w,4.5,2.1,2.1,'FD');
-      doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.setTextColor(...PDF_C.flat);
+      doc.setFont('helvetica','normal');doc.setFontSize(6.6);doc.setTextColor(...(p.accent?PDF_C.ac:PDF_C.flat));
       doc.text(p.lbl,px+2.4,py+3.1);
       const lw=doc.getTextWidth(p.lbl);
-      doc.setFont('helvetica','bold');doc.setTextColor(...PDF_C.tx);
+      doc.setFont('helvetica','bold');doc.setTextColor(...(p.accent?PDF_C.ac:PDF_C.tx));
       doc.text(p.cntTxt,px+2.4+lw,py+3.1);
     });
     fy+=f.rows*5.4+3.6;
@@ -2338,7 +2379,7 @@ function pdfBuildOv(doc,v,y,painted){
     `Top 5 ${M().pl} deliver ${cs?Math.round(t5/cs*100):0}% of current-scheme sheets - concentration risk.`,
     ...(isArch?[`${fdCnt} architects ordered Flush Doors in the current scheme (${fmt(fdSum)} current · ${fmt(tfdSum)} lifetime total).`]:[]),
     `${inact} ${M().pl} have sheets recorded only before the current schemes.`,
-    ...(!isArch?[`Half-yearly bonanza (400+ sheets till 30 Sep '26) can't be date-split from the summary, so 400+ current sheets is used as a proxy.`]:[])
+    ...(!isArch?(HAS_HLY?[`${fmt(bon)} contractors achieved the Half-Yearly Scheme (400+ sheets between 1 Apr '26 and 30 Sep '26, per HLY SCHEME column)${afterSep400?` - ${fmt(afterSep400)} others crossed 400 sheets after 30 Sep '26`:''}.`]:[`Re-upload Contractor Excel to activate exact HLY SCHEME (Apr-Sep '26) tracking; currently using 400+ current sheets as a proxy.`]):[])
   ];
   doc.setFont('helvetica','normal');doc.setFontSize(7.6);
   const insLines=insItems.map(t=>doc.splitTextToSize(pdfTxt(t),264));
@@ -2390,9 +2431,19 @@ function pdfBuildTableTab(doc,id,v,y,painted){
   const sCol=(i,w)=>({h:pdfTxt(SC[i].n),w,type:'sch',si:i,align:'center',sort:o=>o.v[SC[i].k]});
 
   if(id==='cmp'){
-    sumTxt=`Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`${v.filter(o=>o.el[i]).length} in ${SC[i].n}`).join(' · ')}. "Pace trend" compares current sheets/month with the best earlier monthly pace.`;
+    const hlySum=HAS_HLY?` · ${v.filter(o=>o.hlyEl).length} in HLY (Apr-Sep '26)`:'';
+    sumTxt=`Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`${v.filter(o=>o.el[i]).length} in ${SC[i].n}`).join(' · ')}${hlySum}. "Pace trend" compares current sheets/month with the best earlier monthly pace.`;
     defSort={i:7,d:-1};
-    cols=[
+    cols=HAS_HLY?[
+      {h:M().s.toUpperCase(),w:42,type:'con',align:'left',sort:o=>o.name.toLowerCase()},
+      {h:M().rep.toUpperCase(),w:26,align:'left',val:o=>o.sales,sort:o=>o.sales},
+      sCol(3,29),sCol(2,26),sCol(1,24),sCol(0,23),
+      {h:'PRIOR ELIG.',w:16,align:'center',val:o=>o.pe+'/3',sort:o=>o.pe},
+      {h:'CURRENT',w:22,type:'st',align:'center',sort:o=>o.v.cur},
+      {h:'HLY SCHEME',w:24,type:'hly',align:'center',sort:hlySort},
+      {h:'PACE TREND',w:22,type:'tr',align:'center',sort:o=>o.dec==null?9:o.dec},
+      {h:'TOTAL',w:23,align:'center',bold:true,val:o=>fmt(o.tot),sort:o=>o.tot}
+    ]:[
       {h:M().s.toUpperCase(),w:46,type:'con',align:'left',sort:o=>o.name.toLowerCase()},
       {h:M().rep.toUpperCase(),w:28,align:'left',val:o=>o.sales,sort:o=>o.sales},
       sCol(3,31),sCol(2,28),sCol(1,26),sCol(0,25),
@@ -2458,6 +2509,7 @@ function pdfBuildTableTab(doc,id,v,y,painted){
     if(c.type==='con')return{content:'',_con:{n:pdfTxt(o.name),p:pdfTxt(o.num)}};
     if(c.type==='sch'){const k=SC[c.si].k;return{content:'',_sch:{v:fmt(o.v[k]),ok:o.el[c.si],r:pdfTxt(o.el[c.si]?tN(SC[c.si],o.v[k]):'Not eligible')}}}
     if(c.type==='st')return{content:'',_st:o.st};
+    if(c.type==='hly')return{content:'',_hly:{ok:o.hlyEl,t:pdfTxt(hlyTxt(o))}};
     if(c.type==='tr')return{content:'',_tr:o.dec==null?'none':o.dec<-.1?'up':o.dec>.25?'dn':'flat'};
     return pdfTxt(c.val(o));
   }));
@@ -2500,6 +2552,9 @@ function pdfBuildTableTab(doc,id,v,y,painted){
         const bg=raw._st==='Achieved'?PDF_C.okb:raw._st==='Below 300'?PDF_C.wnb:PDF_C.badb;
         const fg=raw._st==='Achieved'?PDF_C.okt:raw._st==='Below 300'?PDF_C.wn:PDF_C.bad;
         pdfPill(doc,x+cw/2,midY,raw._st,bg,fg,null);
+      }else if(raw._hly){
+        if(raw._hly.ok)pdfPill(doc,x+cw/2,midY,'Achieved',PDF_C.okb,PDF_C.okt,null);
+        else{doc.setFont('helvetica','normal');doc.setFontSize(6.8);doc.setTextColor(...PDF_C.mu);doc.text(pdfEllip(doc,raw._hly.t,cw-3),x+cw/2,midY+1,{align:'center'})}
       }else if(raw._tr){
         if(raw._tr==='none'){
           doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...PDF_C.mu);
@@ -2862,6 +2917,10 @@ function showUpload(p){
   if(i.noBm.length)w.push(`<b>${i.noBm.length}</b> ${m.pl} have no BM, so only the admin and sub-admins can see them: ${i.noBm.slice(0,6).map(c=>esc(c.name)).join(', ')}${i.noBm.length>6?'…':''}`);
   if(i.fromMap)w.push(`<b>${i.fromMap}</b> blank BM cells were filled from the “BM” sheet (by State + City).`);
   if(i.dups.length)w.push(`<b>${i.dups.length}</b> phone numbers appear on more than one row (all rows are kept).`);
+  if(p.kind==='contractor'){
+    if(i.hlyHas)w.push(`<b>HLY SCHEME</b> column detected: <b>${fmt(i.hlyAch)}</b> contractors marked <b>ACHIEVED</b>.`);
+    else w.push(`No <b>HLY SCHEME</b> column found in this file (Half-yearly scheme will stay in proxy mode).`);
+  }
   if(cur&&p.rows.length<cur*.7)w.push(`This file has far fewer ${m.pl} than the ${m.s} database now holds (<b>${cur}</b>). Please make sure it is the right file.`);
   const testBox=i.tests.length?`
     <div class="test-box">
@@ -2991,8 +3050,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();closeD
 const DB={};const dbc=(k,f,ms=150)=>{clearTimeout(DB[k]);DB[k]=setTimeout(f,ms)};
 const dq=v=>dbc('q',()=>{F.q=v;view()});
 const dn=(k,v)=>dbc(k,()=>{F[k]=v;view()});
-function activeF(){return !!(F.q||F.state.length||F.city.length||F.sales.length||F.bm.length||F.st||F.prev!==''||F.el.length||F.mn!==''||F.mx!==''||F.tier)}
-function clearF(){Object.keys(DB).forEach(k=>clearTimeout(DB[k]));F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null};filters();view()}
+function activeF(){return !!(F.q||F.state.length||F.city.length||F.sales.length||F.bm.length||F.st||F.prev!==''||F.el.length||F.mn!==''||F.mx!==''||F.tier||F.hly)}
+function clearF(){Object.keys(DB).forEach(k=>clearTimeout(DB[k]));F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null,hly:false};filters();view()}
 
 /* ---- Start ---- */
 (async()=>{
