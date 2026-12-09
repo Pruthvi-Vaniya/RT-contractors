@@ -931,8 +931,28 @@ td.n{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:500}
 th.cur-col{background:var(--cur-th);color:var(--ac);box-shadow:inset 0 -2px 0 var(--ac)}
 td.cur-col{background:var(--cur-bg);font-weight:600;color:var(--tx)}
 tbody tr:hover td.cur-col{background:var(--acb)}
-.vis-col{display:flex;flex-direction:column;gap:2.5px;min-width:168px;max-width:230px;text-align:left}
-.vis-item{font-size:11.5px;line-height:1.3;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vis-col{display:flex;flex-direction:column;gap:2px;min-width:152px;max-width:215px;text-align:left}
+.vis-item{font-size:11.5px;line-height:1.28;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Compact wrapped-header data tables so all columns including Last 3 visits fit without horizontal cutoff */
+.dtbl{min-width:960px}
+.dtbl th{
+  white-space:normal;
+  line-height:1.22;
+  padding:8.5px 6px;
+  font-size:10.5px;
+  letter-spacing:.03em;
+  vertical-align:middle;
+}
+.dtbl td{
+  padding:8px 6px;
+  font-size:12.5px;
+  line-height:1.3;
+}
+.dtbl td.l{max-width:148px;white-space:normal;word-break:break-word}
+.dtbl td.l.vis-td{max-width:220px;min-width:160px;word-break:normal}
+.dtbl td.rew-td{max-width:136px;white-space:normal;line-height:1.25}
+.dtbl td.n small{white-space:normal;line-height:1.2;font-size:10.5px}
+.dtbl .bd{padding:2.5px 7.5px;font-size:10.5px}
 .vis-item b{font-weight:600;color:var(--tx);font-variant-numeric:tabular-nums}
 .vis-item.v1 b{color:var(--ac)}
 .vis-ld{font-size:11.5px;color:var(--mu);font-style:italic}
@@ -1565,7 +1585,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.5 · Last 3 Visits · 9 Dec 2026';
+const APP_VER='v2.6 · Compact Table · 9 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -1925,13 +1945,13 @@ function view(animate){
 function srt(id,i){const s=sortS[id]||{i:-1,d:-1};sortS[id]={i,d:s.i===i?-s.d:-1};view()}
 function table(id,cols,rows,def){
   const s=sortS[id]||def,sorted=[...rows].sort((a,b)=>{const x=cols[s.i][2](a),y=cols[s.i][2](b);return(x>y?1:x<y?-1:0)*s.d});
-  return`<div class="tw"><table><thead><tr>${cols.map((c,i)=>`<th class="${c[3]||''}" onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?' ▲':' ▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,CAP).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="99" class="empty">No ${M().pl} match the current filters</td></tr>`}</tbody></table></div>${sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
+  return`<div class="tw"><table class="dtbl"><thead><tr>${cols.map((c,i)=>`<th class="${c[3]||''}" onclick="srt('${id}',${i})">${c[0]}${s.i==i?(s.d>0?'&nbsp;▲':'&nbsp;▼'):''}</th>`).join('')}</tr></thead><tbody>${sorted.slice(0,CAP).map(o=>`<tr onclick="det(${o.idx})">${cols.map(c=>`<td class="${c[3]||''}">${c[1](o)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="99" class="empty">No ${M().pl} match the current filters</td></tr>`}</tbody></table></div>${sorted.length>CAP?`<p class="lbl" style="margin-top:8px">Showing the first ${CAP} of ${sorted.length} rows. Narrow the filters to see the rest. Export includes every row.</p>`:''}`;
 }
 
 const badge=o=>`<span class="bd ${o.st.split(' ')[0]}">${o.st}</span>`;
 const cName=()=>[M().s,o=>`<b>${esc(o.name)}</b><small>${o.num}</small>`,o=>o.name.toLowerCase(),'l'];
 const cSales=()=>[M().rep,o=>esc(o.sales),o=>o.sales,'l'];
-const cS=i=>[SC[i].n,o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],i===3?'n cur-col':'n'];
+const cS=i=>[SC[i].n.replace(' (current)','<br>(current)'),o=>`${fmt(o.v[SC[i].k])}<small class="${o.el[i]?'ok':''}">${o.el[i]?tN(SC[i],o.v[SC[i].k]):'Not eligible'}</small>`,o=>o.v[SC[i].k],i===3?'n cur-col':'n'];
 const cLastVis=()=>{
   const vs=VIS[MODE];
   return['Last 3 visits',o=>{
@@ -1940,7 +1960,7 @@ const cLastVis=()=>{
     const a=vs.map[o.num];
     if(!a||!a.length)return'<span class="lbl">No visits</span>';
     return`<div class="vis-col">${a.slice(0,3).map((x,idx)=>`<div class="vis-item${idx===0?' v1':''}" title="${esc(fmtVisDateXl(x[0])+' · '+x[1]+(x[2]?' ('+x[2]+')':''))}"><b>${fmtVisDate(x[0])}</b> · ${esc(x[1])}</div>`).join('')}</div>`;
-  },o=>{const a=vs.map[o.num];return(a&&a[0]&&a[0][0])||''},'l'];
+  },o=>{const a=vs.map[o.num];return(a&&a[0]&&a[0][0])||''},'l vis-td'];
 };
 const visColArr=()=>VIS[MODE].configured?[cLastVis()]:[];
 const trend=o=>o.dec==null?'—':o.dec<-.1?'<span class="bd up">▲ Up</span>':o.dec>.25?'<span class="bd dn">▼ Down</span>':'<span class="bd flat">▬ Flat</span>';
@@ -1953,14 +1973,14 @@ function vCmp(v){
   const hlySum=HAS_HLY?` · <b>${v.filter(o=>o.hlyEl).length}</b> in HLY (Apr–Sep ’26)`:'';
   return`<p class="sum">Eligible per scheme (filtered): ${[3,2,1,0].map(i=>`<b>${v.filter(o=>o.el[i]).length}</b> in ${SC[i].n}`).join(' · ')}${hlySum}. “Pace trend” compares current sheets/month with the best earlier monthly pace. Click a row for full details.</p>`+table('cmp',cols,v,{i:7,d:-1});
 }
-const getLeftCols=()=>[cName(),cSales(),['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last,'c'],['Total',o=>fmt(o.tot),o=>o.tot,'n'],...visColArr()];
+const getLeftCols=()=>[cName(),cSales(),['Current',o=>fmt(o.v.cur),o=>o.v.cur,'n'],['Short of 300',o=>fmt(o.gap),o=>o.gap,'n'],cS(2),cS(1),cS(0),['Prior elig.',o=>o.pe+'/3',o=>o.pe,'n'],['Latest earlier reward',o=>esc(o.last),o=>o.last,'c rew-td'],['Total',o=>fmt(o.tot),o=>o.tot,'n'],...visColArr()];
 function vLeft(v){const r=v.filter(o=>!o.ce);return`<p class="sum"><b>${r.length}</b> ${M().pl} have not reached 300 sheets in the current scheme (<b>${r.filter(o=>o.v.cur==0).length}</b> with zero sheets, <b>${r.filter(o=>o.v.cur>0).length}</b> started but below 300).</p>`+table('left',getLeftCols(),r,{i:2,d:-1})}
 function vLp(v){const r=v.filter(o=>!o.ce&&o.pe>=1);return`<p class="sum"><b>${r.length}</b> ${M().pl} were eligible in one or more earlier schemes but have not qualified in the current one — <b>${r.filter(o=>o.pe==3).length}</b> eligible in all 3, <b>${r.filter(o=>o.pe==2).length}</b> in 2, <b>${r.filter(o=>o.pe==1).length}</b> in 1.</p>`+table('lp',getLeftCols(),r,{i:7,d:-1})}
 function vLa(v){const r=v.filter(o=>!o.ce&&o.pe==3);if(r.length)return`<p class="sum"><b>${r.length}</b> ${M().pl} qualified in all 3 earlier schemes but not the current one.</p>`+table('la',getLeftCols(),r,{i:9,d:-1});
   const n=v.filter(o=>!o.ce&&o.pe==2);return`<div class="note">No ${M().sl} in the current filter qualified in all 3 earlier schemes and is still short in the current scheme. Closest group below: eligible in <b>2 of 3</b> earlier schemes.</div>`+table('la2',getLeftCols(),n,{i:9,d:-1})}
 const priorSum=o=>o.v.t24+o.v.h1+o.v.h2,nSold=o=>[0,1,2].filter(i=>o.v[SC[i].k]>0).length,nearGap=o=>Math.min(...[0,1,2].filter(i=>o.v[SC[i].k]>0).map(i=>SC[i].tiers[0][0]-o.v[SC[i].k]));
 function vZq(v){const r=v.filter(o=>o.v.cur==0&&o.pe==0&&priorSum(o)>0);
-  const cols=[cName(),cSales(),['Current',()=>'0',()=>0,'n'],cS(2),cS(1),cS(0),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (sheets short of 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n'],...visColArr()];
+  const cols=[cName(),cSales(),['Current',()=>'0',()=>0,'n'],cS(2),cS(1),cS(0),['Schemes with sales',o=>nSold(o)+'/3',nSold,'n'],['Total earlier sheets',o=>fmt(priorSum(o)),priorSum,'n'],['Closest miss (to 1st tier)',o=>fmt(nearGap(o)),nearGap,'n'],['Total',o=>fmt(o.tot),o=>o.tot,'n'],...visColArr()];
   return`<p class="sum"><b>${r.length}</b> ${M().pl} have <b>0 sheets in the current scheme</b>, sold in one or more earlier schemes (<b>${fmt(r.reduce((a,o)=>a+priorSum(o),0))}</b> sheets in total) but <b>never qualified</b> in any scheme. Sorted by total earlier sheets; “closest miss” shows how near they came to a first reward.</p>`+table('zq',cols,r,{i:7,d:-1})}
 
 function rank(t,a,val,sub,col,n=10){
