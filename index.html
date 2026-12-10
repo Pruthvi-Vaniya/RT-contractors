@@ -1585,7 +1585,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.7 · Split Visit Export · 10 Dec 2026';
+const APP_VER='v2.8 · Excel Date Format · 10 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -1607,6 +1607,7 @@ const VISITS_SITE=((window.APP_CONFIG&&APP_CONFIG.VISITS_SITE)||'https://saleper
 const MON_S=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const fmtVisDate=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));return m?`${m[3]} ${MON_S[+m[2]-1]} ’${m[1].slice(2)}`:esc(d||'')};
 const fmtVisDateXl=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(d||''));return m?`${m[3]}-${MON_S[+m[2]-1]}-${m[1]}`:String(d||'')};
+const xlDateNum=d=>{const s=String(d||'').trim();let m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s),y,mo,dy;if(m){y=+m[1];mo=+m[2];dy=+m[3]}else if((m=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/.exec(s))){dy=+m[1];mo=+m[2];y=+m[3]}else return s||null;return Math.round(Date.UTC(y,mo-1,dy)/86400000)+25569};
 const visStatus=s=>s==='End'?'Completed':s==='Fail'?'Failed':(s||'');
 let R=[],Raw={},HAS_HLY=false,tab='ov',F={state:[],city:[],q:'',sales:[],bm:[],st:'',prev:'',el:[],mn:'',mx:'',tier:null,hly:false},sortS={},lastCnt=-1;
 
@@ -2119,7 +2120,7 @@ const trendTxt=o=>o.dec==null?'—':o.dec<-.1?'Up':o.dec>.25?'Down':'Flat';
 const visCols=o=>{
   const a=(VIS[MODE].map&&VIS[MODE].map[o.num])||[];
   const vBy=x=>(x&&x[1])||'';
-  const vDt=x=>x&&x[0]?fmtVisDateXl(x[0]):'';
+  const vDt=x=>x&&x[0]?xlDateNum(x[0]):null;
   return{
     'Last Visit 1 Salesperson':vBy(a[0]),'Last Visit 1 Date':vDt(a[0]),
     'Last Visit 2 Salesperson':vBy(a[1]),'Last Visit 2 Date':vDt(a[1]),
@@ -2141,7 +2142,14 @@ const EXPTABS=['cmp','left','lp','la','zq','bw'];
 const filterInfo=()=>[['Dashboard',M().p],['State',F.state.join(', ')||'All'],['City',F.city.join(', ')||'All'],['Search',F.q||'—'],[M().rep,F.sales.join(', ')||'All'],['BM',F.bm.join(', ')||'All'],['Current status',F.st||'All'],['Prior schemes eligible',F.prev===''?'Any':F.prev+' of 3'],['Eligible in',F.el.length?F.el.map(i=>SC[i].n).join(', '):'—'],...(MODE==='contractor'?[['HLY Scheme (Apr–Sep ’26)',F.hly?'Achieved only':'All']]:[]),['Reward tier',F.tier?`${SC[F.tier.si].n.replace(' (current)','')} · ${SC[F.tier.si].tiers[F.tier.ti][1]} (${tRange(SC[F.tier.si],F.tier.ti)})`:'—'],['Min current sheets',F.mn||'—'],['Max current sheets',F.mx||'—']];
 function mkSheet(rows){if(!rows.length)rows=[{Note:`No ${M().pl} match the current filters`}];
   const ws=XLSX.utils.json_to_sheet(rows),keys=Object.keys(rows[0]);
-  ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(k.length,...rows.slice(0,300).map(r=>String(r[k]??'').length))+2)}));
+  keys.forEach((k,c)=>{
+    if(!/\bDate$/i.test(k))return;
+    for(let r=1;r<=rows.length;r++){
+      const cell=ws[XLSX.utils.encode_cell({r,c})];
+      if(cell&&cell.t==='n')cell.z='dd-mmm-yyyy';
+    }
+  });
+  ws['!cols']=keys.map(k=>({wch:Math.min(42,Math.max(k.length,/\bDate$/i.test(k)?13:0,...rows.slice(0,300).map(r=>String(r[k]??'').length))+2)}));
   ws['!autofilter']={ref:ws['!ref']};return ws}
 async function doExport(which){
   if(!R.length)return;const v=vis(),ids=which==='all'?EXPTABS:[tab];if(!ids.every(i=>EXP[i]))return;
