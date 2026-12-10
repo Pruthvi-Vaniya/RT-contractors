@@ -1585,7 +1585,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.6 · Compact Table · 9 Dec 2026';
+const APP_VER='v2.7 · Split Visit Export · 10 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -2118,8 +2118,13 @@ const archCols=o=>MODE==='architect'?{'Plywood (current)':o.ply,'Flush Door (cur
 const trendTxt=o=>o.dec==null?'—':o.dec<-.1?'Up':o.dec>.25?'Down':'Flat';
 const visCols=o=>{
   const a=(VIS[MODE].map&&VIS[MODE].map[o.num])||[];
-  const fmtV=x=>x?`${fmtVisDateXl(x[0])} · ${x[1]}`:'';
-  return{'Last Visit 1':fmtV(a[0]),'Last Visit 2':fmtV(a[1]),'Last Visit 3':fmtV(a[2])};
+  const vBy=x=>(x&&x[1])||'';
+  const vDt=x=>x&&x[0]?fmtVisDateXl(x[0]):'';
+  return{
+    'Last Visit 1 Salesperson':vBy(a[0]),'Last Visit 1 Date':vDt(a[0]),
+    'Last Visit 2 Salesperson':vBy(a[1]),'Last Visit 2 Date':vDt(a[1]),
+    'Last Visit 3 Salesperson':vBy(a[2]),'Last Visit 3 Date':vDt(a[2])
+  };
 };
 const leftRow=o=>({...base(o),'Current sheets':o.v.cur,'Short of 300':o.gap,...schCols(o,[2,1,0]),'Prior schemes eligible':o.pe+'/3','Latest earlier reward':o.last,Total:o.tot,...visCols(o)});
 const EXP={
