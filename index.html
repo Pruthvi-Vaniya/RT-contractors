@@ -648,13 +648,16 @@ main{
 
 .lbl{color:var(--mu);font-size:12px;font-weight:500}
 #cnt{
-  margin-left:auto;
+  display:inline-flex;
+  align-items:center;
+  margin-top:4px;
   color:var(--mu);
-  font-size:12px;
+  font-size:11.5px;
   font-weight:600;
+  line-height:1.25;
   background:var(--sub);
   border:1px solid var(--bd);
-  padding:4px 11px;
+  padding:2.5px 10px;
   border-radius:99px;
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
@@ -1357,7 +1360,7 @@ label.chk input{width:17px;height:17px;margin:0;accent-color:var(--ac)}
   .filters input[type=number]{flex:1 1 calc(50% - 4px);width:auto;max-width:none;height:38px}
   .filters select{flex:1 1 calc(50% - 4px);max-width:none;height:38px}
   #clr{height:38px;flex:1 1 100%}
-  #cnt{margin-left:0;margin-top:2px}
+  #cnt{margin-top:4px}
 
   /* Swipeable single-row tabs bar on mobile */
   .tabs{
@@ -1418,6 +1421,7 @@ try{
       <div class="brand-txt">
         <h1 id="hdrTitle">Contractor Scheme Dashboard</h1>
         <p id="meta">Signing in…</p>
+        <span id="cnt" hidden></span>
       </div>
     </div>
 
@@ -1585,7 +1589,7 @@ const SC=[
   {k:'cur',n:'Apr ’26–Mar ’27 (current)',m:7.5,tiers:[[300,'Regional Trip'],[600,'Sri Lanka'],[900,'Singapore'],[1500,'Vietnam (1)'],[2500,'Vietnam (2) / Switz. (1)']]}
 ];
 const MO=Math.max(1,Math.min(12,(Date.now()-new Date(2026,3,1))/2629800000));SC[3].m=MO;
-const APP_VER='v2.9 · New & Old Filter · 14 Dec 2026';
+const APP_VER='v2.10 · Header Count Pill · 14 Dec 2026';
 const MODES={
   contractor:{
     key:'contractor',title:'Contractor Scheme Dashboard',s:'Contractor',p:'Contractors',sl:'contractor',pl:'contractors',
@@ -1870,7 +1874,6 @@ function filters(){
       ${[3,2,1,0].map(i=>`<span class="chip${F.el.includes(i)?' on':''}" onclick="chip(${i},this)">${SC[i].n.replace(' (current)','')}</span>`).join('')}
       ${MODE==='contractor'?`<span class="chip${F.hly?' on':''}" onclick="chipHly(this)" title="${HAS_HLY?'Filter by HLY SCHEME = ACHIEVED (400 sheets between 1 Apr – 30 Sep ’26)':'Re-upload Excel to read HLY SCHEME column (temporary 400+ proxy)'}">HLY (Apr–Sep ’26)</span>`:''}
       ${F.tier?`<span class="tier-pill" onclick="clearTier()" title="Click to remove tier criteria filter">${esc(SC[F.tier.si].n.replace(' (current)',''))} · ${esc(SC[F.tier.si].tiers[F.tier.ti][1])} (${tRange(SC[F.tier.si],F.tier.ti)}) <b>×</b></span>`:''}
-      <span id="cnt"></span>
     </div>`;
   $('#clr').hidden=!activeF();
 }
@@ -1963,6 +1966,7 @@ function view(animate){
   const v=vis();
   $('#clr').hidden=!activeF();
   const cnt=$('#cnt');
+  cnt.hidden=false;
   cnt.textContent=`${v.length} of ${R.length} ${M().pl}`;
   if(lastCnt!==-1&&lastCnt!==v.length){
     cnt.classList.remove('pulse');void cnt.offsetWidth;cnt.classList.add('pulse');
@@ -2941,7 +2945,7 @@ function hdr(on){
 
 async function showLogin(msg){
   ME=null;tok.clear();R=[];Raw={};CACHE.contractor=CACHE.architect=null;VIS.contractor=mkVis();VIS.architect=mkVis();$('#view').innerHTML='';$('#app').hidden=true;$('#drop').hidden=true;$('#prog').hidden=true;closeModal();hdr(false);syncModeUI();
-  $('#meta').textContent='Please sign in';showOverlay('loginForm');$('#lerr').textContent=msg?'⚠ '+msg:'';
+  $('#meta').textContent='Please sign in';$('#cnt').hidden=true;showOverlay('loginForm');$('#lerr').textContent=msg?'⚠ '+msg:'';
   try{const h=await (await fetch(API+'/api/health',{cache:'no-store'})).json();
     if(!h.ok)$('#lerr').textContent='⚠ '+(h.error||'The server is not ready yet.');
     else if(h.needsSetup)showOverlay('setupForm')}
@@ -2973,7 +2977,7 @@ async function savePw(ev){ev.preventDefault();const e=$('#perr');e.textContent='
 /* ---- Load data (supports both Contractor & Architect with in-memory cache) ---- */
 function showEmptyState(){
   const m=M(),a=ME&&ME.role==='admin';
-  R=[];Raw={};$('#app').hidden=true;$('#meta').textContent='';
+  R=[];Raw={};$('#app').hidden=true;$('#meta').textContent='';$('#cnt').hidden=true;
   $('#dropT').textContent=a?`The ${m.s} database is empty`:`No ${m.sl} data to show yet`;
   $('#dropP').textContent=a
     ?(MODE==='architect'
